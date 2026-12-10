@@ -1,0 +1,205 @@
+import CoreGraphics
+import Testing
+@testable import SyzrCore
+
+let screen = CGRect(x: 0, y: 0, width: 1000, height: 800)
+let windowY: CGFloat = 100
+let windowHeight: CGFloat = 400
+
+func window(x: CGFloat, width: CGFloat) -> CGRect {
+    CGRect(x: x, y: windowY, width: width, height: windowHeight)
+}
+
+func horizontal(
+    _ action: WindowAction,
+    x: CGFloat,
+    width: CGFloat,
+    mode: Mode = .ten,
+    on display: CGRect = screen
+) -> [CGFloat] {
+    let start = CGRect(x: x, y: display.minY + windowY, width: width, height: windowHeight)
+    let result = Layout.frame(after: action, window: start, screen: display, mode: mode)
+    return [result.minX, result.width]
+}
+
+@Suite struct Grow {
+    @Test func freeWindowGrowsEquallyOnBothSides() {
+        #expect(horizontal(.grow, x: 300, width: 200) == [250, 300])
+    }
+
+    @Test func leftJustifiedGrowsRightOnly() {
+        #expect(horizontal(.grow, x: 0, width: 300) == [0, 400])
+    }
+
+    @Test func rightJustifiedGrowsLeftOnly() {
+        #expect(horizontal(.grow, x: 700, width: 300) == [600, 400])
+    }
+
+    @Test func fullWidthStaysFullWidth() {
+        #expect(horizontal(.grow, x: 0, width: 1000) == [0, 1000])
+    }
+
+    @Test func clampsToScreenWidth() {
+        #expect(horizontal(.grow, x: 0, width: 950) == [0, 1000])
+    }
+
+    @Test func freeWindowHittingEdgePinsAndGrowsOtherSide() {
+        #expect(horizontal(.grow, x: 20, width: 200, mode: .twentyFive) == [0, 450])
+    }
+
+    @Test func rightEdgeWithinToleranceCountsAsJustified() {
+        #expect(horizontal(.grow, x: 698, width: 300) == [600, 400])
+    }
+
+    @Test func keepsVerticalFrame() {
+        let result = Layout.frame(after: .grow, window: window(x: 300, width: 200), screen: screen, mode: .ten)
+        #expect(result.minY == windowY)
+        #expect(result.height == windowHeight)
+    }
+}
+
+@Suite struct Shrink {
+    @Test func freeWindowShrinksEquallyFromBothSides() {
+        #expect(horizontal(.shrink, x: 300, width: 400) == [350, 300])
+    }
+
+    @Test func leftJustifiedShrinksFromRight() {
+        #expect(horizontal(.shrink, x: 0, width: 400) == [0, 300])
+    }
+
+    @Test func rightJustifiedShrinksFromLeft() {
+        #expect(horizontal(.shrink, x: 600, width: 400) == [700, 300])
+    }
+
+    @Test func fullWidthCountsAsLeftJustified() {
+        #expect(horizontal(.shrink, x: 0, width: 1000) == [0, 900])
+    }
+
+    @Test func clampsAtMinimumWidth() {
+        #expect(horizontal(.shrink, x: 300, width: 250) == [325, 200])
+    }
+
+    @Test func atMinimumWidthIsNoOp() {
+        #expect(horizontal(.shrink, x: 300, width: 200) == [300, 200])
+    }
+
+    @Test func belowMinimumWidthIsNoOp() {
+        #expect(horizontal(.shrink, x: 300, width: 150) == [300, 150])
+    }
+
+    @Test func leftEdgeWithinToleranceCountsAsJustified() {
+        #expect(horizontal(.shrink, x: 2, width: 500) == [0, 400])
+    }
+
+    @Test func leftEdgeBeyondToleranceIsFree() {
+        #expect(horizontal(.shrink, x: 3, width: 500) == [53, 400])
+    }
+}
+
+@Suite struct MoveRight {
+    @Test func movesByOwnWidth() {
+        #expect(horizontal(.moveRight, x: 100, width: 200) == [300, 200])
+    }
+
+    @Test func overflowRightJustifies() {
+        #expect(horizontal(.moveRight, x: 600, width: 300) == [700, 300])
+    }
+
+    @Test func exactFitLandsOnEdge() {
+        #expect(horizontal(.moveRight, x: 400, width: 300) == [700, 300])
+    }
+
+    @Test func rightJustifiedShrinksFromLeft() {
+        #expect(horizontal(.moveRight, x: 700, width: 300) == [800, 200])
+    }
+
+    @Test func rightJustifiedAtMinimumWidthIsNoOp() {
+        #expect(horizontal(.moveRight, x: 800, width: 200) == [800, 200])
+    }
+
+    @Test func fullWidthShrinksFromLeft() {
+        #expect(horizontal(.moveRight, x: 0, width: 1000) == [100, 900])
+    }
+}
+
+@Suite struct MoveLeft {
+    @Test func movesByOwnWidth() {
+        #expect(horizontal(.moveLeft, x: 500, width: 200) == [300, 200])
+    }
+
+    @Test func overflowLeftJustifies() {
+        #expect(horizontal(.moveLeft, x: 100, width: 300) == [0, 300])
+    }
+
+    @Test func leftJustifiedShrinksFromRight() {
+        #expect(horizontal(.moveLeft, x: 0, width: 300) == [0, 200])
+    }
+
+    @Test func leftJustifiedAtMinimumWidthIsNoOp() {
+        #expect(horizontal(.moveLeft, x: 0, width: 200) == [0, 200])
+    }
+}
+
+@Suite struct FillAndHeight {
+    @Test func fillMatchesScreen() {
+        let result = Layout.frame(after: .fill, window: window(x: 123, width: 456), screen: screen, mode: .ten)
+        #expect(result == screen)
+    }
+
+    @Test func fullHeightKeepsHorizontalFrame() {
+        let display = CGRect(x: 80, y: 25, width: 1360, height: 850)
+        let start = CGRect(x: 123, y: 300, width: 456, height: 200)
+        let result = Layout.frame(after: .fullHeight, window: start, screen: display, mode: .ten)
+        #expect(result == CGRect(x: 123, y: 25, width: 456, height: 850))
+    }
+}
+
+@Suite struct OffsetDisplays {
+    let dockOnLeft = CGRect(x: 80, y: 0, width: 1360, height: 875)
+    let leftSecondary = CGRect(x: -1920, y: 0, width: 1920, height: 1080)
+
+    @Test func growLeftJustifiedOnOffsetScreen() {
+        #expect(horizontal(.grow, x: 80, width: 400, on: dockOnLeft) == [80, 536])
+    }
+
+    @Test func growRightJustifiedOnOffsetScreen() {
+        #expect(horizontal(.grow, x: 1040, width: 400, on: dockOnLeft) == [904, 536])
+    }
+
+    @Test func moveLeftJustifiesAtOffsetEdge() {
+        #expect(horizontal(.moveLeft, x: 300, width: 400, on: dockOnLeft) == [80, 400])
+    }
+
+    @Test func moveRightOnNegativeOriginScreen() {
+        #expect(horizontal(.moveRight, x: -800, width: 600, on: leftSecondary) == [-600, 600])
+    }
+
+    @Test func moveRightStaysOnItsScreen() {
+        #expect(horizontal(.moveRight, x: -1900, width: 600, on: leftSecondary) == [-1300, 600])
+    }
+}
+
+@Suite struct Normalization {
+    @Test func windowHangingOffLeftEdgeIsPulledIn() {
+        #expect(horizontal(.grow, x: -300, width: 400) == [0, 500])
+    }
+
+    @Test func windowWiderThanScreenIsClamped() {
+        #expect(horizontal(.shrink, x: -50, width: 1200) == [0, 900])
+    }
+
+    @Test func windowHangingOffRightEdgeIsPulledIn() {
+        #expect(horizontal(.moveRight, x: 900, width: 400) == [700, 300])
+    }
+}
+
+@Suite struct Rounding {
+    @Test func stepRoundsToWholePoints() {
+        let wideScreen = CGRect(x: 0, y: 0, width: 1001, height: 800)
+        #expect(horizontal(.shrink, x: 0, width: 500, mode: .one, on: wideScreen) == [0, 490])
+    }
+
+    @Test func halfPointSplitRoundsToWholePoints() {
+        #expect(horizontal(.grow, x: 200, width: 200, mode: .one, on: CGRect(x: 0, y: 0, width: 500, height: 800)) == [198, 205])
+    }
+}

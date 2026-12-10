@@ -1,0 +1,113 @@
+import CoreGraphics
+
+public enum WindowAction: CaseIterable, Sendable {
+    case grow, shrink, moveLeft, moveRight, fill, fullHeight
+}
+
+public enum Layout {
+    public static let minWidth: CGFloat = 200
+    public static let justifiedTolerance: CGFloat = 2
+
+    public static func frame(
+        after action: WindowAction,
+        window: CGRect,
+        screen: CGRect,
+        mode: Mode
+    ) -> CGRect {
+        let fitted = fitHorizontally(window, in: screen)
+        let step = (screen.width * CGFloat(mode.percent) / 100).rounded()
+        let result: CGRect
+        switch action {
+        case .grow: result = grow(fitted, in: screen, by: step)
+        case .shrink: result = shrink(fitted, in: screen, by: step)
+        case .moveRight: result = moveRight(fitted, in: screen, step: step)
+        case .moveLeft: result = moveLeft(fitted, in: screen, step: step)
+        case .fill: result = screen
+        case .fullHeight: result = fullHeight(window, in: screen)
+        }
+        return rounded(result)
+    }
+
+    static func fitHorizontally(_ window: CGRect, in screen: CGRect) -> CGRect {
+        let width = min(window.width, screen.width)
+        let maxOriginX = screen.maxX - width
+        let x = min(max(window.minX, screen.minX), maxOriginX)
+        return CGRect(x: x, y: window.minY, width: width, height: window.height)
+    }
+
+    static func isLeftJustified(_ window: CGRect, in screen: CGRect) -> Bool {
+        abs(window.minX - screen.minX) <= justifiedTolerance
+    }
+
+    static func isRightJustified(_ window: CGRect, in screen: CGRect) -> Bool {
+        abs(window.maxX - screen.maxX) <= justifiedTolerance
+    }
+
+    static func grow(_ window: CGRect, in screen: CGRect, by step: CGFloat) -> CGRect {
+        let width = min(window.width + step, screen.width)
+        if isLeftJustified(window, in: screen) {
+            return withHorizontal(window, x: screen.minX, width: width)
+        }
+        if isRightJustified(window, in: screen) {
+            return withHorizontal(window, x: screen.maxX - width, width: width)
+        }
+        let centeredX = window.midX - width / 2
+        let x = min(max(centeredX, screen.minX), screen.maxX - width)
+        return withHorizontal(window, x: x, width: width)
+    }
+
+    static func shrink(_ window: CGRect, in screen: CGRect, by step: CGFloat) -> CGRect {
+        let width = shrunkWidth(window.width, by: step)
+        if isLeftJustified(window, in: screen) {
+            return withHorizontal(window, x: screen.minX, width: width)
+        }
+        if isRightJustified(window, in: screen) {
+            return withHorizontal(window, x: screen.maxX - width, width: width)
+        }
+        return withHorizontal(window, x: window.midX - width / 2, width: width)
+    }
+
+    static func moveRight(_ window: CGRect, in screen: CGRect, step: CGFloat) -> CGRect {
+        if isRightJustified(window, in: screen) {
+            let width = shrunkWidth(window.width, by: step)
+            return withHorizontal(window, x: screen.maxX - width, width: width)
+        }
+        let movedX = window.maxX
+        let wouldOverflow = movedX + window.width > screen.maxX
+        let x = wouldOverflow ? screen.maxX - window.width : movedX
+        return withHorizontal(window, x: x, width: window.width)
+    }
+
+    static func moveLeft(_ window: CGRect, in screen: CGRect, step: CGFloat) -> CGRect {
+        if isLeftJustified(window, in: screen) {
+            let width = shrunkWidth(window.width, by: step)
+            return withHorizontal(window, x: screen.minX, width: width)
+        }
+        let movedX = window.minX - window.width
+        let wouldOverflow = movedX < screen.minX
+        let x = wouldOverflow ? screen.minX : movedX
+        return withHorizontal(window, x: x, width: window.width)
+    }
+
+    static func fullHeight(_ window: CGRect, in screen: CGRect) -> CGRect {
+        CGRect(x: window.minX, y: screen.minY, width: window.width, height: screen.height)
+    }
+
+    static func shrunkWidth(_ width: CGFloat, by step: CGFloat) -> CGFloat {
+        guard width > minWidth else { return width }
+        return max(width - step, minWidth)
+    }
+
+    static func withHorizontal(_ window: CGRect, x: CGFloat, width: CGFloat) -> CGRect {
+        CGRect(x: x, y: window.minY, width: width, height: window.height)
+    }
+
+    static func rounded(_ frame: CGRect) -> CGRect {
+        CGRect(
+            x: frame.minX.rounded(),
+            y: frame.minY.rounded(),
+            width: frame.width.rounded(),
+            height: frame.height.rounded()
+        )
+    }
+}

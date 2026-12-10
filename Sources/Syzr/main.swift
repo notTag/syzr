@@ -10,7 +10,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusMenu = StatusMenu()
         promptForAccessibilityIfNeeded()
+        limitAccessibilityWaits()
         hotKeys.register(shortcuts())
+    }
+
+    private func limitAccessibilityWaits() {
+        let maxWaitPerCall: Float = 0.25
+        AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), maxWaitPerCall)
     }
 
     private func promptForAccessibilityIfNeeded() {

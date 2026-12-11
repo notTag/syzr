@@ -10,6 +10,7 @@
 ## Global hotkeys — #1, rebindable #3
 - Registration + reload — `Sources/Syzr/HotKeys.swift`, `Sources/Syzr/main.swift`
 - Defaults (⌃⌥⌘): 0 cycle mode, = / + grow, - shrink, ← → move, F fill, H full height — `Sources/SyzrCore/Config.swift`
+- Send to next / previous display (⌃⌥⌘] / ⌃⌥⌘[), left → right with wrap, keeps relative frame — #4 — `Sources/SyzrCore/Displays.swift`, `Sources/Syzr/FocusedWindow.swift`
 - Window math — `Sources/SyzrCore/Layout.swift`
 - Focused window read/write via Accessibility — `Sources/Syzr/FocusedWindow.swift`
 - Screen resolution + AX/AppKit coordinate flip — `Sources/SyzrCore/Displays.swift`

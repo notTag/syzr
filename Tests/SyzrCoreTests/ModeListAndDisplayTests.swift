@@ -69,3 +69,95 @@ import Testing
         #expect(Displays.indexOfDisplay(holding: window, among: [primary, secondary]) == nil)
     }
 }
+
+@Suite struct DisplayOrdering {
+    let laptop = CGRect(x: 0, y: 0, width: 1440, height: 900)
+    let monitor = CGRect(x: 1440, y: 0, width: 2560, height: 1440)
+    let leftOfPrimary = CGRect(x: -1920, y: 0, width: 1920, height: 1080)
+
+    @Test func sortsLeftToRight() {
+        #expect(Displays.displayOrder([monitor, laptop]) == [1, 0])
+    }
+
+    @Test func negativeOriginComesFirst() {
+        #expect(Displays.displayOrder([laptop, monitor, leftOfPrimary]) == [2, 0, 1])
+    }
+
+    @Test func sameMinXOrdersBottomToTop() {
+        let above = CGRect(x: 0, y: 900, width: 1440, height: 900)
+        #expect(Displays.displayOrder([above, laptop]) == [1, 0])
+    }
+
+    @Test func nextAndPreviousWrap() {
+        let frames = [laptop, monitor, leftOfPrimary]
+        #expect(Displays.neighbor(of: 2, step: 1, among: frames) == 0)
+        #expect(Displays.neighbor(of: 0, step: 1, among: frames) == 1)
+        #expect(Displays.neighbor(of: 1, step: 1, among: frames) == 2)
+        #expect(Displays.neighbor(of: 2, step: -1, among: frames) == 1)
+        #expect(Displays.neighbor(of: 1, step: -1, among: frames) == 0)
+    }
+
+    @Test func twoDisplaysBothWaysReachTheOther() {
+        #expect(Displays.neighbor(of: 0, step: 1, among: [laptop, monitor]) == 1)
+        #expect(Displays.neighbor(of: 0, step: -1, among: [laptop, monitor]) == 1)
+    }
+
+    @Test func singleDisplayHasNoNeighbor() {
+        #expect(Displays.neighbor(of: 0, step: 1, among: [laptop]) == nil)
+    }
+}
+
+@Suite struct DisplayTransfer {
+    let laptop = CGRect(x: 0, y: 0, width: 1440, height: 875)
+    let monitor = CGRect(x: 1440, y: 0, width: 2560, height: 1415)
+
+    @Test func equalSizesOnlyShift() {
+        let twin = CGRect(x: 1440, y: 0, width: 1440, height: 875)
+        let window = CGRect(x: 100, y: 50, width: 600, height: 400)
+        #expect(Displays.transfer(window, from: laptop, to: twin) == CGRect(x: 1540, y: 50, width: 600, height: 400))
+    }
+
+    @Test func leftJustifiedHalfStaysLeftHalfBothWays() {
+        let leftHalf = CGRect(x: 0, y: 0, width: 720, height: 875)
+        let onMonitor = Displays.transfer(leftHalf, from: laptop, to: monitor)
+        #expect(onMonitor == CGRect(x: 1440, y: 0, width: 1280, height: 1415))
+        #expect(Displays.transfer(onMonitor, from: monitor, to: laptop) == leftHalf)
+    }
+
+    @Test func rightJustifiedStaysRightJustified() {
+        let window = CGRect(x: 1040, y: 100, width: 400, height: 300)
+        let moved = Displays.transfer(window, from: laptop, to: monitor)
+        #expect(Layout.isRightJustified(moved, in: monitor))
+        #expect(moved.width.rounded() == (400.0 / 1440 * 2560).rounded())
+    }
+
+    @Test func largerToSmallerScalesDown() {
+        let window = CGRect(x: 1440 + 640, y: 0, width: 1280, height: 1415)
+        #expect(Displays.transfer(window, from: monitor, to: laptop) == CGRect(x: 360, y: 0, width: 720, height: 875))
+    }
+
+    @Test func filledStaysFilled() {
+        #expect(Displays.transfer(laptop, from: laptop, to: monitor) == monitor)
+        #expect(Displays.transfer(monitor, from: monitor, to: laptop) == laptop)
+    }
+
+    @Test func fullHeightStaysFullHeight() {
+        let window = CGRect(x: 200, y: 0, width: 500, height: 875)
+        let moved = Displays.transfer(window, from: laptop, to: monitor)
+        #expect(moved.minY == monitor.minY)
+        #expect(moved.height == monitor.height)
+    }
+
+    @Test func widthFloorKeepsMinimumInsideTarget() {
+        let narrowTarget = CGRect(x: 1440, y: 0, width: 400, height: 875)
+        let window = CGRect(x: 1240, y: 0, width: 200, height: 300)
+        let moved = Displays.transfer(window, from: laptop, to: narrowTarget)
+        #expect(moved.width == Layout.minWidth)
+        #expect(moved.maxX <= narrowTarget.maxX)
+    }
+
+    @Test func windowLargerThanSourceIsNormalizedFirst() {
+        let oversized = CGRect(x: -100, y: -50, width: 2000, height: 1000)
+        #expect(Displays.transfer(oversized, from: laptop, to: monitor) == monitor)
+    }
+}

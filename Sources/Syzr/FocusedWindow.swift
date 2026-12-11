@@ -55,15 +55,43 @@ struct FocusedWindow {
 
 enum WindowMover {
     static func perform(_ action: WindowAction, stepPercent: Int) {
+        moveFocusedWindow { frame, screens, screenIndex in
+            let screen = screens[screenIndex].visibleFrame
+            return Layout.frame(after: action, window: frame, screen: screen, stepPercent: stepPercent)
+        }
+    }
+
+    static func sendToDisplay(step: Int) {
+        moveFocusedWindow { frame, screens, screenIndex in
+            guard let targetIndex = Displays.neighbor(of: screenIndex, step: step, among: screens.map(\.frame)) else {
+                log.info("Display move skipped: only one display")
+                return nil
+            }
+            let source = screens[screenIndex].visibleFrame
+            let target = screens[targetIndex].visibleFrame
+            return Displays.transfer(frame, from: source, to: target)
+        }
+    }
+
+    private static func moveFocusedWindow(to targetFrame: (CGRect, [NSScreen], Int) -> CGRect?) {
+        let screens = NSScreen.screens
         guard let window = FocusedWindow.current(),
               let accessibilityFrame = window.accessibilityFrame,
-              let primaryHeight = NSScreen.screens.first?.frame.height
+              let primaryHeight = screens.first?.frame.height
         else { return }
         let appKitFrame = Displays.flipped(accessibilityFrame, primaryHeight: primaryHeight)
-        let screens = NSScreen.screens
-        let screenIndex = Displays.indexOfDisplay(holding: appKitFrame, among: screens.map(\.frame))
-        guard let screen = screenIndex.map({ screens[$0] }) ?? NSScreen.main else { return }
-        let target = Layout.frame(after: action, window: appKitFrame, screen: screen.visibleFrame, stepPercent: stepPercent)
+        guard let screenIndex = indexOfScreen(holding: appKitFrame, among: screens),
+              let target = targetFrame(appKitFrame, screens, screenIndex)
+        else { return }
         window.setAccessibilityFrame(Displays.flipped(target, primaryHeight: primaryHeight))
+    }
+
+    private static func indexOfScreen(holding appKitFrame: CGRect, among screens: [NSScreen]) -> Int? {
+        let frames = screens.map(\.frame)
+        if let holdingIndex = Displays.indexOfDisplay(holding: appKitFrame, among: frames) {
+            return holdingIndex
+        }
+        guard let mainFrame = NSScreen.main?.frame else { return nil }
+        return frames.firstIndex(of: mainFrame)
     }
 }

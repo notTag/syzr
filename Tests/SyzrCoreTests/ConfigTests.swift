@@ -35,7 +35,14 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
             [kVK_RightArrow, hyper],
             [kVK_ANSI_F, hyper],
             [kVK_ANSI_H, hyper],
+            [kVK_ANSI_RightBracket, hyper],
+            [kVK_ANSI_LeftBracket, hyper],
         ])
+    }
+
+    @Test func bindsDisplayMoves() {
+        let actions = Config.defaults.bindings.map(\.action)
+        #expect(actions.suffix(2) == [.displayNext, .displayPrevious])
     }
 
     @Test func emptyObjectUsesDefaults() throws {

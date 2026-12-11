@@ -72,6 +72,11 @@ Code-shape hint for #8: put `fitVertically` and the height step in one place, so
 `extendDown` only adds its own 3-line case (top fixed, `newBottom = max(minY - step, screen.minY)`).
 Don't build a generic "edge" abstraction for two cases.
 
+**Coordinating with #8** (PRD: `docs/PRD-ticket-8.md` on `t8-cmd-option-shift`): both tickets
+touch the same files (`Layout.swift`, `Config.swift`, `main.swift`, and the tests) and need the
+same vertical step and `fitVertically`. Whichever ticket merges **second** rebases onto `main`
+and reuses the first ticket's step and fit code instead of adding its own copy.
+
 ### Binding and dispatch
 
 - `HotKeyAction`: add `extendUp`.

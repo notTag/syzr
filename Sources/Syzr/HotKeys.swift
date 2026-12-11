@@ -20,8 +20,10 @@ final class HotKeyCenter {
         installHandler()
     }
 
-    func replaceAll(with hotKeys: [HotKey]) {
+    @discardableResult
+    func replaceAll(with hotKeys: [HotKey]) -> Set<KeyCombo> {
         unregisterAll()
+        var failedCombos = Set<KeyCombo>()
         for (index, hotKey) in hotKeys.enumerated() {
             let id = UInt32(index + 1)
             var reference: EventHotKeyRef?
@@ -34,8 +36,10 @@ final class HotKeyCenter {
                 registrations.append(reference)
             } else {
                 log.error("Hotkey \(hotKey.name, privacy: .public) unavailable: \(status)")
+                failedCombos.insert(hotKey.combo)
             }
         }
+        return failedCombos
     }
 
     private func unregisterAll() {

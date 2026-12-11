@@ -21,6 +21,16 @@ enum ConfigFile {
         }
     }
 
+    static func save(_ config: Config) {
+        let target = url.resolvingSymlinksInPath()
+        do {
+            try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try config.serialized().write(to: target, options: .atomic)
+        } catch {
+            log.error("Could not save config: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
     static func load() -> Result<Config, ConfigError> {
         guard let data = FileManager.default.contents(atPath: url.path) else {
             return .failure(ConfigError("could not read \(url.path)"))

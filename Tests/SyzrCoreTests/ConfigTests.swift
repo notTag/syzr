@@ -35,7 +35,19 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
             [kVK_RightArrow, hyper],
             [kVK_ANSI_F, hyper],
             [kVK_ANSI_H, hyper],
+            [kVK_DownArrow, optionKey | cmdKey | shiftKey],
         ])
+    }
+
+    @Test func bindsExtendDown() {
+        let actions = Config.defaults.bindings.map(\.action)
+        #expect(actions.last == .extendDown)
+    }
+
+    @Test func acceptsExtendDownActionName() {
+        let bound = combos(#"{"bindings": {"extendDown": ["ctrl+down"]}}"#)
+        #expect(bound[.extendDown]?.count == 1)
+        #expect(bound.count == 1)
     }
 
     @Test func emptyObjectUsesDefaults() throws {

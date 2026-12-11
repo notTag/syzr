@@ -203,3 +203,50 @@ func horizontal(
         #expect(horizontal(.grow, x: 200, width: 200, stepPercent: 1, on: CGRect(x: 0, y: 0, width: 500, height: 800)) == [198, 205])
     }
 }
+
+@Suite struct ExtendDown {
+    let display = CGRect(x: 80, y: 25, width: 1360, height: 850)
+
+    func extendDown(_ start: CGRect, stepPercent: Int = 10, on screen: CGRect) -> CGRect {
+        Layout.frame(after: .extendDown, window: start, screen: screen, stepPercent: stepPercent)
+    }
+
+    @Test func fullStepKeepsTopEdge() {
+        let start = CGRect(x: 123, y: 400, width: 456, height: 300)
+        #expect(extendDown(start, on: screen) == CGRect(x: 123, y: 320, width: 456, height: 380))
+    }
+
+    @Test func stepUsesModePercentOfHeight() {
+        let start = CGRect(x: 123, y: 400, width: 456, height: 300)
+        #expect(extendDown(start, stepPercent: 25, on: screen) == CGRect(x: 123, y: 200, width: 456, height: 500))
+    }
+
+    @Test func partialStepClampsToBottom() {
+        let start = CGRect(x: 123, y: 50, width: 456, height: 300)
+        #expect(extendDown(start, on: screen) == CGRect(x: 123, y: 0, width: 456, height: 350))
+    }
+
+    @Test func atBottomIsUnchanged() {
+        let start = CGRect(x: 123, y: 26, width: 456, height: 300)
+        #expect(extendDown(start, on: display) == start)
+    }
+
+    @Test func tallerThanScreenFitsToScreen() {
+        let start = CGRect(x: 123, y: -100, width: 456, height: 2000)
+        #expect(extendDown(start, on: display) == CGRect(x: 123, y: 25, width: 456, height: 850))
+    }
+
+    @Test func offsetDisplayClampsToItsBottom() {
+        let start = CGRect(x: 200, y: 600, width: 500, height: 200)
+        #expect(extendDown(start, on: display) == CGRect(x: 200, y: 515, width: 500, height: 285))
+        let nearBottom = CGRect(x: 200, y: 60, width: 500, height: 200)
+        #expect(extendDown(nearBottom, on: display) == CGRect(x: 200, y: 25, width: 500, height: 235))
+    }
+
+    @Test func offScreenHorizontallyLeavesXAndWidth() {
+        let start = CGRect(x: -300, y: 400, width: 3000, height: 300)
+        let result = extendDown(start, on: display)
+        #expect(result.minX == -300)
+        #expect(result.width == 3000)
+    }
+}

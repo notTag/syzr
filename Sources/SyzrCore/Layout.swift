@@ -1,7 +1,7 @@
 import CoreGraphics
 
 public enum WindowAction: CaseIterable, Sendable {
-    case grow, shrink, moveLeft, moveRight, fill, fullHeight
+    case grow, shrink, moveLeft, moveRight, fill, fullHeight, extendDown
 }
 
 public enum Layout {
@@ -16,6 +16,7 @@ public enum Layout {
     ) -> CGRect {
         let fitted = fitHorizontally(window, in: screen)
         let step = (screen.width * CGFloat(stepPercent) / 100).rounded()
+        let verticalStep = (screen.height * CGFloat(stepPercent) / 100).rounded()
         let result: CGRect
         switch action {
         case .grow: result = grow(fitted, in: screen, by: step)
@@ -24,6 +25,7 @@ public enum Layout {
         case .moveLeft: result = moveLeft(fitted, in: screen, step: step)
         case .fill: result = screen
         case .fullHeight: result = fullHeight(window, in: screen)
+        case .extendDown: result = extendDown(window, in: screen, by: verticalStep)
         }
         return rounded(result)
     }
@@ -33,6 +35,17 @@ public enum Layout {
         let maxOriginX = screen.maxX - width
         let x = min(max(window.minX, screen.minX), maxOriginX)
         return CGRect(x: x, y: window.minY, width: width, height: window.height)
+    }
+
+    static func fitVertically(_ window: CGRect, in screen: CGRect) -> CGRect {
+        let height = min(window.height, screen.height)
+        let maxOriginY = screen.maxY - height
+        let y = min(max(window.minY, screen.minY), maxOriginY)
+        return CGRect(x: window.minX, y: y, width: window.width, height: height)
+    }
+
+    static func isBottomJustified(_ window: CGRect, in screen: CGRect) -> Bool {
+        window.minY - screen.minY <= justifiedTolerance
     }
 
     static func isLeftJustified(_ window: CGRect, in screen: CGRect) -> Bool {
@@ -91,6 +104,13 @@ public enum Layout {
 
     static func fullHeight(_ window: CGRect, in screen: CGRect) -> CGRect {
         CGRect(x: window.minX, y: screen.minY, width: window.width, height: screen.height)
+    }
+
+    static func extendDown(_ window: CGRect, in screen: CGRect, by step: CGFloat) -> CGRect {
+        let fitted = fitVertically(window, in: screen)
+        if isBottomJustified(fitted, in: screen) { return fitted }
+        let bottom = max(fitted.minY - step, screen.minY)
+        return CGRect(x: fitted.minX, y: bottom, width: fitted.width, height: fitted.maxY - bottom)
     }
 
     static func shrunkWidth(_ width: CGFloat, by step: CGFloat) -> CGFloat {

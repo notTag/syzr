@@ -72,6 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .moveRight: return { [unowned self] in run(.moveRight) }
         case .fill: return { [unowned self] in run(.fill) }
         case .fullHeight: return { [unowned self] in run(.fullHeight) }
+        case .restore: return { WindowMover.restore() }
         }
     }
 

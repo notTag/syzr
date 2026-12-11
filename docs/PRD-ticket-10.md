@@ -1,12 +1,14 @@
 # PRD — Restore window to its original frame (Ticket #10)
 
+> Spec change: default binding is ⌃⌥⌘↩ (`ctrl+option+cmd+return`), same base as the other defaults, not ⌘⌥⇧↩. `return` is not otherwise bound, so no conflict.
+
 Branch: `t10-cmd-option-shift` · Worktree: `/Users/nicktag/Code/Projects/syzr/.worktrees/t10`
 Status after PRD: → Development (no design pass needed, see §8)
 Builds on: `docs/PRD-ticket-3.md` (config-driven hotkeys, merged in PR #2)
 
 ## 1. What we're building
 
-A new global hotkey, **⌘⌥⇧↩** (`cmd+option+shift+return`), that puts the focused window back
+A new global hotkey, **⌃⌥⌘↩** (`ctrl+option+cmd+return`), that puts the focused window back
 to the frame (position + size) it had right before SYZR first changed it.
 
 - SYZR saves a window's frame the first time any SYZR window action touches it.
@@ -102,7 +104,7 @@ public struct OriginalFrames<WindowKey: Hashable> {
 ### 5.7 Config + keys (SyzrCore)
 - `HotKeyAction` gains `restore`, **last** in case order. Case order is the duplicate-resolution
   order from #3, so existing actions keep priority.
-- `Config.defaultJSON` gains `"restore": ["cmd+option+shift+return"]`.
+- `Config.defaultJSON` gains `"restore": ["ctrl+option+cmd+return"]`.
 - `KeyCombo.keyCodes` gains `"enter": kVK_Return` (alias of `return`). `kVK_ANSI_KeypadEnter`
   is not bound by default (out of scope); add a key name for it only if trivial.
 - `main.swift` `handler(for:)` gets `case .restore: return { WindowMover.restore() }`.
@@ -115,9 +117,9 @@ public struct OriginalFrames<WindowKey: Hashable> {
 
 ## 6. Acceptance criteria
 
-- [ ] Grow a window a few times, move it, ⌘⌥⇧↩ → it's back at its exact pre-SYZR position and
+- [ ] Grow a window a few times, move it, ⌃⌥⌘↩ → it's back at its exact pre-SYZR position and
       size.
-- [ ] Press ⌘⌥⇧↩ again → nothing happens.
+- [ ] Press ⌃⌥⌘↩ again → nothing happens.
 - [ ] After a restore, the next SYZR action saves a fresh original (restore returns to that one).
 - [ ] Two windows, each adjusted → each restores to its own original.
 - [ ] `fill` then restore → original frame, not the filled one.
@@ -126,10 +128,9 @@ public struct OriginalFrames<WindowKey: Hashable> {
 - [ ] Saved on an external display, display unplugged, restore → window lands fully inside its
       current screen's visible frame, size capped to fit.
 - [ ] Close an adjusted window → its entry is pruned (store doesn't grow forever).
-- [ ] `restore` rebindable in config.json; `cmd+option+shift+enter` parses the same as
-      `…+return`.
+- [ ] `restore` rebindable in config.json; `…+enter` parses the same as `…+return`.
 - [ ] Unit tests (`SyzrCoreTests`):
-  - default config includes `restore` → `kVK_Return` + cmd|option|shift
+  - default config includes `restore` → `kVK_Return` + ctrl|option|cmd
   - `enter` alias parses to `kVK_Return`
   - `OriginalFrames`: first save wins, `take` returns then clears, `take` on unknown key is
     nil, `removeAll(where:)` drops matching keys

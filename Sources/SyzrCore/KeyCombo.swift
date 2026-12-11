@@ -62,7 +62,7 @@ public struct KeyCombo: Hashable, Sendable {
             ";": kVK_ANSI_Semicolon, "'": kVK_ANSI_Quote,
             ",": kVK_ANSI_Comma, ".": kVK_ANSI_Period, "/": kVK_ANSI_Slash,
             "\\": kVK_ANSI_Backslash, "`": kVK_ANSI_Grave,
-            "space": kVK_Space, "return": kVK_Return, "tab": kVK_Tab,
+            "space": kVK_Space, "return": kVK_Return, "enter": kVK_Return, "tab": kVK_Tab,
             "escape": kVK_Escape, "delete": kVK_Delete,
         ]
         for (letter, code) in zip("abcdefghijklmnopqrstuvwxyz", letters) {

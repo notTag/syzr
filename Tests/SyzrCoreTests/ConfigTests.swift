@@ -35,6 +35,7 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
             [kVK_RightArrow, hyper],
             [kVK_ANSI_F, hyper],
             [kVK_ANSI_H, hyper],
+            [kVK_Return, hyper],
         ])
     }
 
@@ -77,6 +78,12 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
             KeyCombo(keyCode: kVK_UpArrow, modifiers: hyper),
             KeyCombo(keyCode: kVK_F12, modifiers: optionKey | cmdKey | shiftKey),
         ])
+    }
+
+    @Test func enterIsAliasForReturn() {
+        let json = #"{"bindings": {"restore": ["cmd+option+shift+enter", "cmd+option+shift+return"]}}"#
+        let returnCombo = KeyCombo(keyCode: kVK_Return, modifiers: cmdKey | optionKey | shiftKey)
+        #expect(combos(json)[.restore] == [returnCombo, returnCombo])
     }
 
     @Test func repeatedModifierHasNoExtraEffect() {

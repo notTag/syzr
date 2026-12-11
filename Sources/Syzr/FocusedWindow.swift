@@ -41,6 +41,12 @@ struct FocusedWindow {
         AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, position)
     }
 
+    var isGone: Bool {
+        var role: CFTypeRef?
+        let status = AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &role)
+        return status == .invalidUIElement
+    }
+
     private func value<T>(of attribute: String, as type: AXValueType) -> T? {
         var raw: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, attribute as CFString, &raw) == .success,
@@ -54,16 +60,51 @@ struct FocusedWindow {
 }
 
 enum WindowMover {
+    private static var originalFrames = OriginalFrames<AXUIElement>()
+
     static func perform(_ action: WindowAction, stepPercent: Int) {
         guard let window = FocusedWindow.current(),
               let accessibilityFrame = window.accessibilityFrame,
               let primaryHeight = NSScreen.screens.first?.frame.height
         else { return }
+        pruneClosedWindows()
+        originalFrames.saveIfAbsent(accessibilityFrame, for: window.element)
         let appKitFrame = Displays.flipped(accessibilityFrame, primaryHeight: primaryHeight)
-        let screens = NSScreen.screens
-        let screenIndex = Displays.indexOfDisplay(holding: appKitFrame, among: screens.map(\.frame))
-        guard let screen = screenIndex.map({ screens[$0] }) ?? NSScreen.main else { return }
+        guard let screen = screen(holding: appKitFrame) else { return }
         let target = Layout.frame(after: action, window: appKitFrame, screen: screen.visibleFrame, stepPercent: stepPercent)
         window.setAccessibilityFrame(Displays.flipped(target, primaryHeight: primaryHeight))
+    }
+
+    static func restore() {
+        guard let window = FocusedWindow.current(),
+              let primaryHeight = NSScreen.screens.first?.frame.height
+        else { return }
+        pruneClosedWindows()
+        guard let savedFrame = originalFrames.take(for: window.element) else {
+            log.info("Restore skipped: no original frame saved for focused window")
+            return
+        }
+        let savedAppKitFrame = Displays.flipped(savedFrame, primaryHeight: primaryHeight)
+        let connectedDisplays = NSScreen.screens.map(\.frame)
+        let savedDisplayIndex = Displays.indexOfDisplay(holding: savedAppKitFrame, among: connectedDisplays)
+        if savedDisplayIndex != nil {
+            window.setAccessibilityFrame(savedFrame)
+            return
+        }
+        guard let currentFrame = window.accessibilityFrame,
+              let currentScreen = screen(holding: Displays.flipped(currentFrame, primaryHeight: primaryHeight))
+        else { return }
+        let clamped = Layout.clamp(savedAppKitFrame, into: currentScreen.visibleFrame)
+        window.setAccessibilityFrame(Displays.flipped(clamped, primaryHeight: primaryHeight))
+    }
+
+    private static func screen(holding appKitFrame: CGRect) -> NSScreen? {
+        let screens = NSScreen.screens
+        let screenIndex = Displays.indexOfDisplay(holding: appKitFrame, among: screens.map(\.frame))
+        return screenIndex.map { screens[$0] } ?? NSScreen.main
+    }
+
+    private static func pruneClosedWindows() {
+        originalFrames.removeAll { FocusedWindow(element: $0).isGone }
     }
 }

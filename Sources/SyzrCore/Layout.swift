@@ -28,6 +28,14 @@ public enum Layout {
         return rounded(result)
     }
 
+    public static func clamp(_ frame: CGRect, into screen: CGRect) -> CGRect {
+        let width = min(frame.width, screen.width)
+        let height = min(frame.height, screen.height)
+        let x = min(max(frame.minX, screen.minX), screen.maxX - width)
+        let y = min(max(frame.minY, screen.minY), screen.maxY - height)
+        return rounded(CGRect(x: x, y: y, width: width, height: height))
+    }
+
     static func fitHorizontally(_ window: CGRect, in screen: CGRect) -> CGRect {
         let width = min(window.width, screen.width)
         let maxOriginX = screen.maxX - width

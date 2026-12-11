@@ -1,0 +1,22 @@
+min_version = "2026.9.0"
+
+[tasks.build]
+description = "Debug build (swift build)"
+run = "swift build"
+
+[tasks.test]
+description = "Run SyzrCoreTests via scripts/test.sh; extra args pass through (mise run test -- --filter ConfigTests)"
+run = "scripts/test.sh"
+
+[tasks.bundle]
+description = "Release build → build/SYZR.app, ad-hoc signed (scripts/bundle.sh)"
+run = "scripts/bundle.sh"
+
+[tasks.run]
+description = "Debug build, then launch .build/debug/Syzr in the foreground (Ctrl-C quits)"
+depends = ["build"]
+run = ".build/debug/Syzr"
+
+[tasks.clean]
+description = "Remove .build/ and build/"
+run = "rm -rf .build build"

@@ -203,3 +203,26 @@ func horizontal(
         #expect(horizontal(.grow, x: 200, width: 200, stepPercent: 1, on: CGRect(x: 0, y: 0, width: 500, height: 800)) == [198, 205])
     }
 }
+
+@Suite struct Center {
+    func centered(on display: CGRect) -> CGRect {
+        let start = CGRect(x: display.minX + 10, y: display.minY + 10, width: 300, height: 200)
+        return Layout.frame(after: .center, window: start, screen: display, stepPercent: 25)
+    }
+
+    @Test func primaryScreen() {
+        let primary = CGRect(x: 0, y: 25, width: 1440, height: 875)
+        #expect(centered(on: primary) == CGRect(x: 346, y: 25, width: 749, height: 875))
+    }
+
+    @Test func offsetSecondaryScreen() {
+        let secondary = CGRect(x: 1440, y: 0, width: 2560, height: 1415)
+        #expect(centered(on: secondary) == CGRect(x: 2055, y: 0, width: 1331, height: 1415))
+    }
+
+    @Test func ignoresStartingWindowAndStep() {
+        let wideWindow = CGRect(x: 900, y: 300, width: 900, height: 100)
+        let result = Layout.frame(after: .center, window: wideWindow, screen: screen, stepPercent: 1)
+        #expect(result == centered(on: screen))
+    }
+}

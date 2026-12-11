@@ -1,4 +1,6 @@
-# PRD — Center window hotkey ⌘⌥⇧C (Ticket #9)
+# PRD — Center window hotkey ⌃⌥⌘C (Ticket #9)
+
+> Change 2026-12-11: base modifier is ⌃⌥⌘ (`ctrl+option+cmd+c`), same as every other default. ⌘⌥⇧ dropped.
 
 Branch: `t9-cmd-option-shift` · Worktree: `/Users/nicktag/Code/Projects/syzr/.worktrees/t9`
 Status after PRD: → Development (no design pass needed, see §8)
@@ -6,7 +8,7 @@ Builds on: `docs/PRD-ticket-1.md` (window math), `docs/PRD-ticket-3.md` (config 
 
 ## 1. What we're building
 
-A new window action, `center`, bound by default to ⌘⌥⇧C (`cmd+option+shift+c`). One press puts
+A new window action, `center`, bound by default to ⌃⌥⌘C (`ctrl+option+cmd+c`). One press puts
 the focused window in a centered column on its screen:
 - width = 52% of the screen's visible width (rounded to whole points)
 - height = 100% of the visible height (menu bar and Dock excluded)
@@ -46,8 +48,8 @@ user wants one reproducible "center column" position in a single keystroke.
 ### 4.2 Config (`Sources/SyzrCore/Config.swift`)
 - Add `case center` to `HotKeyAction`, **last** in case order (duplicate-combo rule is "first in
   action order wins", so appending keeps every existing binding's priority).
-- `Config.defaultJSON` gains `"center": ["cmd+option+shift+c"]`.
-- Key parser already supports `c` and `cmd/option/shift`; no `KeyCombo` changes.
+- `Config.defaultJSON` gains `"center": ["ctrl+option+cmd+c"]`.
+- Key parser already supports `c` and `ctrl/option/cmd`; no `KeyCombo` changes.
 
 ### 4.3 Wiring (`Sources/Syzr/main.swift`)
 - `handler(for:)` gains `case .center: return { [unowned self] in run(.center) }`.
@@ -68,8 +70,8 @@ user wants one reproducible "center column" position in a single keystroke.
 - [ ] `Layout.frame(after: .center…)` returns width = round(52% visible width), full visible
       height, x = midX − width/2, rounded
 - [ ] Result is identical regardless of input window frame and `stepPercent`
-- [ ] `Config.defaultJSON` binds `center` to `cmd+option+shift+c`; defaults parse
-- [ ] Fresh config: ⌘⌥⇧C centers the focused window on primary and secondary displays
+- [ ] `Config.defaultJSON` binds `center` to `ctrl+option+cmd+c`; defaults parse
+- [ ] Fresh config: ⌃⌥⌘C centers the focused window on primary and secondary displays
 - [ ] Rebinding / removing `center` in config.json + Reload Config takes effect
 - [ ] `feature-map.md` lists the action and default combo
 
@@ -83,7 +85,7 @@ user wants one reproducible "center column" position in a single keystroke.
 - same result for two different starting windows and two step percents
 
 `Tests/SyzrCoreTests/ConfigTests.swift`:
-- `DefaultConfig.matchesV1Registrations` must append `[kVK_ANSI_C, cmdKey | optionKey | shiftKey]`
+- `DefaultConfig.matchesV1Registrations` must append `[kVK_ANSI_C, hyper]`
   (rename test if desired; it currently asserts the exact default list and will fail otherwise)
 - `Config.defaults.uniqueBindings().duplicates` stays empty
 
@@ -104,6 +106,5 @@ Not needed. No UI surface: one hotkey and one config key; menu bar is unchanged.
 
 ## 9. Risks
 
-- ⌘⌥⇧C is the first default without ctrl. Carbon global hotkeys win over in-app shortcuts, so any
-  app using ⌘⌥⇧C (rare; some browsers/IDEs) loses that shortcut while SYZR runs. Rebindable via
-  config, so accepted.
+- ⌃⌥⌘C shares the ⌃⌥⌘ base of every other default; `c` is unbound there, so no internal
+  conflict. Another app holding ⌃⌥⌘C → logged + skipped (#3), rebindable via config.

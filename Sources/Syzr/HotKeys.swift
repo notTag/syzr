@@ -1,40 +1,47 @@
 import Carbon.HIToolbox
+import SyzrCore
 import os
 
 private let log = Logger(subsystem: "com.syzr.app", category: "hotkeys")
 
 struct HotKey {
-    let keyCode: Int
-    let extraModifiers: Int
+    let combo: KeyCombo
+    let name: String
     let action: () -> Void
-
-    init(_ keyCode: Int, plus extraModifiers: Int = 0, action: @escaping () -> Void) {
-        self.keyCode = keyCode
-        self.extraModifiers = extraModifiers
-        self.action = action
-    }
 }
 
 final class HotKeyCenter {
     private static let signature: OSType = 0x53_59_5A_52
-    private static let baseModifiers = controlKey | optionKey | cmdKey
 
     private var actions: [UInt32: () -> Void] = [:]
+    private var registrations: [EventHotKeyRef] = []
 
-    func register(_ hotKeys: [HotKey]) {
+    init() {
         installHandler()
+    }
+
+    func replaceAll(with hotKeys: [HotKey]) {
+        unregisterAll()
         for (index, hotKey) in hotKeys.enumerated() {
             let id = UInt32(index + 1)
-            let modifiers = UInt32(Self.baseModifiers | hotKey.extraModifiers)
             var reference: EventHotKeyRef?
             let hotKeyID = EventHotKeyID(signature: Self.signature, id: id)
-            let status = RegisterEventHotKey(UInt32(hotKey.keyCode), modifiers, hotKeyID, GetEventDispatcherTarget(), 0, &reference)
-            if status == noErr {
+            let keyCode = UInt32(hotKey.combo.keyCode)
+            let modifiers = UInt32(hotKey.combo.modifiers)
+            let status = RegisterEventHotKey(keyCode, modifiers, hotKeyID, GetEventDispatcherTarget(), 0, &reference)
+            if status == noErr, let reference {
                 actions[id] = hotKey.action
+                registrations.append(reference)
             } else {
-                log.error("Hotkey \(hotKey.keyCode) unavailable: \(status)")
+                log.error("Hotkey \(hotKey.name, privacy: .public) unavailable: \(status)")
             }
         }
+    }
+
+    private func unregisterAll() {
+        registrations.forEach { UnregisterEventHotKey($0) }
+        registrations.removeAll()
+        actions.removeAll()
     }
 
     private func installHandler() {

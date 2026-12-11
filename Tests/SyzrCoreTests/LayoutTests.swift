@@ -14,11 +14,11 @@ func horizontal(
     _ action: WindowAction,
     x: CGFloat,
     width: CGFloat,
-    mode: Mode = .ten,
+    stepPercent: Int = 10,
     on display: CGRect = screen
 ) -> [CGFloat] {
     let start = CGRect(x: x, y: display.minY + windowY, width: width, height: windowHeight)
-    let result = Layout.frame(after: action, window: start, screen: display, mode: mode)
+    let result = Layout.frame(after: action, window: start, screen: display, stepPercent: stepPercent)
     return [result.minX, result.width]
 }
 
@@ -44,7 +44,7 @@ func horizontal(
     }
 
     @Test func freeWindowHittingEdgePinsAndGrowsOtherSide() {
-        #expect(horizontal(.grow, x: 20, width: 200, mode: .twentyFive) == [0, 450])
+        #expect(horizontal(.grow, x: 20, width: 200, stepPercent: 25) == [0, 450])
     }
 
     @Test func rightEdgeWithinToleranceCountsAsJustified() {
@@ -52,7 +52,7 @@ func horizontal(
     }
 
     @Test func keepsVerticalFrame() {
-        let result = Layout.frame(after: .grow, window: window(x: 300, width: 200), screen: screen, mode: .ten)
+        let result = Layout.frame(after: .grow, window: window(x: 300, width: 200), screen: screen, stepPercent: 10)
         #expect(result.minY == windowY)
         #expect(result.height == windowHeight)
     }
@@ -142,14 +142,14 @@ func horizontal(
 
 @Suite struct FillAndHeight {
     @Test func fillMatchesScreen() {
-        let result = Layout.frame(after: .fill, window: window(x: 123, width: 456), screen: screen, mode: .ten)
+        let result = Layout.frame(after: .fill, window: window(x: 123, width: 456), screen: screen, stepPercent: 10)
         #expect(result == screen)
     }
 
     @Test func fullHeightKeepsHorizontalFrame() {
         let display = CGRect(x: 80, y: 25, width: 1360, height: 850)
         let start = CGRect(x: 123, y: 300, width: 456, height: 200)
-        let result = Layout.frame(after: .fullHeight, window: start, screen: display, mode: .ten)
+        let result = Layout.frame(after: .fullHeight, window: start, screen: display, stepPercent: 10)
         #expect(result == CGRect(x: 123, y: 25, width: 456, height: 850))
     }
 }
@@ -196,10 +196,10 @@ func horizontal(
 @Suite struct Rounding {
     @Test func stepRoundsToWholePoints() {
         let wideScreen = CGRect(x: 0, y: 0, width: 1001, height: 800)
-        #expect(horizontal(.shrink, x: 0, width: 500, mode: .one, on: wideScreen) == [0, 490])
+        #expect(horizontal(.shrink, x: 0, width: 500, stepPercent: 1, on: wideScreen) == [0, 490])
     }
 
     @Test func halfPointSplitRoundsToWholePoints() {
-        #expect(horizontal(.grow, x: 200, width: 200, mode: .one, on: CGRect(x: 0, y: 0, width: 500, height: 800)) == [198, 205])
+        #expect(horizontal(.grow, x: 200, width: 200, stepPercent: 1, on: CGRect(x: 0, y: 0, width: 500, height: 800)) == [198, 205])
     }
 }

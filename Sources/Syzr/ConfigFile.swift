@@ -1,0 +1,37 @@
+import AppKit
+import SyzrCore
+import os
+
+private let log = Logger(subsystem: "com.syzr.app", category: "config")
+
+enum ConfigFile {
+    static let url: URL = {
+        let applicationSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return applicationSupport.appendingPathComponent("SYZR/config.json")
+    }()
+
+    static func createIfMissing() {
+        guard !FileManager.default.fileExists(atPath: url.path) else { return }
+        do {
+            let directory = url.deletingLastPathComponent()
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try Data(Config.defaultJSON.utf8).write(to: url)
+        } catch {
+            log.error("Could not write default config: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    static func load() -> Result<Config, ConfigError> {
+        guard let data = FileManager.default.contents(atPath: url.path) else {
+            return .success(.defaults)
+        }
+        return Config.parse(data)
+    }
+
+    static func open() {
+        createIfMissing()
+        if !NSWorkspace.shared.open(url) {
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+        }
+    }
+}

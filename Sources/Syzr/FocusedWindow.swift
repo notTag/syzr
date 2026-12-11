@@ -54,7 +54,7 @@ struct FocusedWindow {
 }
 
 enum WindowMover {
-    static func perform(_ action: WindowAction, mode: Mode) {
+    static func perform(_ action: WindowAction, stepPercent: Int) {
         guard let window = FocusedWindow.current(),
               let accessibilityFrame = window.accessibilityFrame,
               let primaryHeight = NSScreen.screens.first?.frame.height
@@ -63,7 +63,7 @@ enum WindowMover {
         let screens = NSScreen.screens
         let screenIndex = Displays.indexOfDisplay(holding: appKitFrame, among: screens.map(\.frame))
         guard let screen = screenIndex.map({ screens[$0] }) ?? NSScreen.main else { return }
-        let target = Layout.frame(after: action, window: appKitFrame, screen: screen.visibleFrame, mode: mode)
+        let target = Layout.frame(after: action, window: appKitFrame, screen: screen.visibleFrame, stepPercent: stepPercent)
         window.setAccessibilityFrame(Displays.flipped(target, primaryHeight: primaryHeight))
     }
 }

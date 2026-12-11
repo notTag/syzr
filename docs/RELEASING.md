@@ -1,0 +1,53 @@
+# Releasing SYZR
+
+## Local builds
+
+```sh
+scripts/bundle.sh && open build/SYZR.app
+```
+
+`scripts/bundle.sh` signs with the first `Developer ID Application` identity in your keychain,
+with hardened runtime and a secure timestamp. A Developer ID signature keeps the same designated
+requirement across rebuilds, so the Accessibility grant survives them.
+
+| Variable | Effect |
+|---|---|
+| `SYZR_SIGN_IDENTITY` unset | First `Developer ID Application` identity, else ad-hoc with a warning |
+| `SYZR_SIGN_IDENTITY=-` | Ad-hoc signing (the Accessibility grant resets every build) |
+| `SYZR_SIGN_IDENTITY=<name or hash>` | That identity |
+| `SYZR_VERSION` | `CFBundleShortVersionString` (default `1.0`) |
+
+`CFBundleVersion` is the commit count (`git rev-list --count HEAD`).
+
+Check the signature with `codesign -d -r- build/SYZR.app`. It should show
+`anchor apple generic and certificate leaf[subject.OU] = <team-id>`, not `cdhash`.
+
+## One-time setup
+
+1. Check that a Developer ID identity exists:
+   `security find-identity -v -p codesigning`
+2. Create an app-specific password at appleid.apple.com, then store notary credentials in the
+   keychain (it prompts for the password):
+   `xcrun notarytool store-credentials syzr-notary --apple-id <apple-id> --team-id <team-id>`
+   Use another profile name by setting `SYZR_NOTARY_PROFILE`.
+3. The first launch of a Developer-ID-signed build needs one more Accessibility grant, because the
+   designated requirement changed from `cdhash` to team-based. Rebuilds after that keep it.
+
+Never commit the team ID, Apple ID, certificate name or password: the repo is public.
+
+## Release
+
+```sh
+scripts/release.sh --dry-run 1.1.0   # bundle and check the signature only
+scripts/release.sh 1.1.0
+```
+
+On a clean tree, `release.sh` bundles with `SYZR_VERSION`, refuses ad-hoc builds, notarizes
+(`notarytool submit --wait`), staples, writes `build/SYZR-<version>.zip` and checks it with
+`spctl`. If notarization is rejected it prints the notary log and exits non-zero.
+
+It does not publish. It prints the command to run after you check the build:
+
+```sh
+gh release create v1.1.0 build/SYZR-1.1.0.zip --title "SYZR 1.1.0" --generate-notes
+```

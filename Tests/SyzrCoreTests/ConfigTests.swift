@@ -1,0 +1,135 @@
+import Carbon.HIToolbox
+import Foundation
+import Testing
+@testable import SyzrCore
+
+private let hyper = controlKey | optionKey | cmdKey
+
+private func parse(_ json: String) -> Result<Config, ConfigError> {
+    Config.parse(Data(json.utf8))
+}
+
+private func errorMessage(_ json: String) -> String? {
+    guard case .failure(let error) = parse(json) else { return nil }
+    return error.message
+}
+
+private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
+    guard case .success(let config) = parse(json) else { return [:] }
+    return Dictionary(grouping: config.bindings, by: \.action).mapValues { $0.map(\.combo) }
+}
+
+@Suite struct DefaultConfig {
+    @Test func matchesV1Modes() {
+        #expect(Config.defaults.modes.percents == [1, 2, 5, 10, 25])
+    }
+
+    @Test func matchesV1Registrations() {
+        let registrations = Config.defaults.bindings.map { [$0.combo.keyCode, $0.combo.modifiers] }
+        #expect(registrations == [
+            [kVK_ANSI_0, hyper],
+            [kVK_ANSI_Equal, hyper],
+            [kVK_ANSI_Equal, hyper | shiftKey],
+            [kVK_ANSI_Minus, hyper],
+            [kVK_LeftArrow, hyper],
+            [kVK_RightArrow, hyper],
+            [kVK_ANSI_F, hyper],
+            [kVK_ANSI_H, hyper],
+        ])
+    }
+
+    @Test func emptyObjectUsesDefaults() throws {
+        #expect(try parse("{}").get() == Config.defaults)
+    }
+
+    @Test func missingModesKeepsDefaultModes() throws {
+        let config = try parse(#"{"bindings": {}}"#).get()
+        #expect(config.modes == Config.defaults.modes)
+        #expect(config.bindings.isEmpty)
+    }
+
+    @Test func missingBindingsKeepsDefaultBindings() throws {
+        let config = try parse(#"{"modes": [3, 33, 50]}"#).get()
+        #expect(config.modes.percents == [3, 33, 50])
+        #expect(config.bindings == Config.defaults.bindings)
+    }
+}
+
+@Suite struct ModeValidation {
+    @Test func duplicatesAreDroppedWithoutError() throws {
+        #expect(try parse(#"{"modes": [5, 10, 5]}"#).get().modes.percents == [5, 10])
+    }
+
+    @Test(arguments: [#"[]"#, #"[0]"#, #"[101]"#, #"[2.5]"#, #"["5"]"#, #"[true]"#, #""5""#])
+    func invalidModesRejectFile(modes: String) {
+        #expect(errorMessage(#"{"modes": \#(modes)}"#) != nil)
+    }
+
+    @Test func errorNamesThePath() {
+        #expect(errorMessage(#"{"modes": [5, 0]}"#) == "modes[1]: must be an integer from 1 to 100")
+    }
+}
+
+@Suite struct BindingGrammar {
+    @Test func aliasesCaseAndWhitespaceAreAccepted() {
+        let json = #"{"bindings": {"grow": [" Control + OPT + Command + Up ", "alt+cmd+shift+F12"]}}"#
+        #expect(combos(json)[.grow] == [
+            KeyCombo(keyCode: kVK_UpArrow, modifiers: hyper),
+            KeyCombo(keyCode: kVK_F12, modifiers: optionKey | cmdKey | shiftKey),
+        ])
+    }
+
+    @Test func repeatedModifierHasNoExtraEffect() {
+        #expect(combos(#"{"bindings": {"fill": ["cmd+cmd+f"]}}"#)[.fill] == [KeyCombo(keyCode: kVK_ANSI_F, modifiers: cmdKey)])
+    }
+
+    @Test func missingOrEmptyActionIsUnbound() {
+        let bound = combos(#"{"bindings": {"grow": ["cmd+="], "fill": []}}"#)
+        #expect(bound[.fill] == nil)
+        #expect(bound[.shrink] == nil)
+        #expect(bound[.grow]?.count == 1)
+    }
+
+    @Test(arguments: [
+        ("ctrl+option+cmd+plus", #"bindings.grow[0]: unknown key "plus""#),
+        ("hyper+f", #"bindings.grow[0]: unknown modifier "hyper""#),
+        ("ctrl+option+cmd++", #"bindings.grow[0]: empty token in "ctrl+option+cmd++""#),
+        ("shift+f", #"bindings.grow[0]: "shift+f" needs ctrl, option or cmd"#),
+        ("f", #"bindings.grow[0]: "f" needs ctrl, option or cmd"#),
+    ])
+    func unparseableBindingRejectsFile(binding: String, expected: String) {
+        #expect(errorMessage(#"{"bindings": {"grow": ["\#(binding)"]}}"#) == expected)
+    }
+
+    @Test func bareStringIsRejected() {
+        #expect(errorMessage(#"{"bindings": {"grow": "cmd+="}}"#) == "bindings.grow: must be an array of strings")
+    }
+}
+
+@Suite struct StrictKeys {
+    @Test func unknownTopLevelKeyIsRejected() {
+        #expect(errorMessage(#"{"mode": [5]}"#) == #"unknown key "mode""#)
+    }
+
+    @Test func unknownActionIsRejected() {
+        #expect(errorMessage(#"{"bindings": {"Grow": ["cmd+="]}}"#) == #"bindings: unknown action "Grow""#)
+    }
+
+    @Test func malformedJSONIsRejected() {
+        #expect(errorMessage("{") == "not valid JSON")
+        #expect(errorMessage("[]") == "top level must be an object")
+    }
+}
+
+@Suite struct DuplicateCombos {
+    @Test func firstInActionOrderWins() throws {
+        let config = try parse(#"{"bindings": {"shrink": ["cmd+="], "grow": ["cmd+="], "fill": ["cmd+f"]}}"#).get()
+        let (kept, duplicates) = config.uniqueBindings()
+        #expect(kept.map(\.action) == [.grow, .fill])
+        #expect(duplicates.map(\.action) == [.shrink])
+    }
+
+    @Test func defaultsHaveNoDuplicates() {
+        #expect(Config.defaults.uniqueBindings().duplicates.isEmpty)
+    }
+}

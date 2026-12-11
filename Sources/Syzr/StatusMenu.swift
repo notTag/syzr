@@ -2,29 +2,48 @@ import AppKit
 import ApplicationServices
 import SyzrCore
 
+struct ConfigProblem {
+    let title: String
+    let detail: String
+}
+
 final class StatusMenu: NSObject, NSMenuDelegate {
     private static let modeKey = "mode"
     private static let accessibilitySettings = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
 
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
+    private let reloadConfig: () -> Void
 
-    private(set) var mode = Mode(stored: UserDefaults.standard.integer(forKey: StatusMenu.modeKey)) {
+    private var modes: ModeList
+    private(set) var percent: Int {
         didSet {
-            UserDefaults.standard.set(mode.percent, forKey: Self.modeKey)
+            UserDefaults.standard.set(percent, forKey: Self.modeKey)
             refresh()
         }
     }
 
-    override init() {
+    var configProblem: ConfigProblem? {
+        didSet { refresh() }
+    }
+
+    init(modes: ModeList, reloadConfig: @escaping () -> Void) {
+        self.modes = modes
+        self.reloadConfig = reloadConfig
+        percent = modes.resolve(stored: UserDefaults.standard.integer(forKey: Self.modeKey))
         super.init()
         menu.delegate = self
         item.menu = menu
         refresh()
     }
 
+    func use(_ newModes: ModeList) {
+        modes = newModes
+        percent = newModes.resolve(stored: percent)
+    }
+
     func cycleMode() {
-        mode = mode.next
+        percent = modes.next(after: percent)
     }
 
     func menuWillOpen(_ menu: NSMenu) {
@@ -32,29 +51,47 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     }
 
     private func refresh() {
-        item.button?.title = mode.title
+        item.button?.title = ModeList.title(percent)
         menu.removeAllItems()
-        for option in Mode.allCases {
-            let entry = NSMenuItem(title: option.title, action: #selector(selectMode(_:)), keyEquivalent: "")
-            entry.target = self
-            entry.tag = option.percent
-            entry.state = option == mode ? .on : .off
-            menu.addItem(entry)
+        for option in modes.percents {
+            let entry = menuItem(ModeList.title(option), #selector(selectMode(_:)))
+            entry.tag = option
+            entry.state = option == percent ? .on : .off
         }
         if !AXIsProcessTrusted() {
-            let grant = NSMenuItem(title: "Grant Accessibility…", action: #selector(openAccessibilitySettings), keyEquivalent: "")
-            grant.target = self
-            menu.addItem(grant)
+            menuItem("Grant Accessibility…", #selector(openAccessibilitySettings))
         }
+        menu.addItem(.separator())
+        if let configProblem {
+            menuItem(configProblem.title, #selector(openConfig)).toolTip = configProblem.detail
+        }
+        menuItem("Open Config…", #selector(openConfig))
+        menuItem("Reload Config", #selector(reload))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit SYZR", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
 
+    @discardableResult
+    private func menuItem(_ title: String, _ action: Selector) -> NSMenuItem {
+        let entry = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        entry.target = self
+        menu.addItem(entry)
+        return entry
+    }
+
     @objc private func selectMode(_ sender: NSMenuItem) {
-        mode = Mode(stored: sender.tag)
+        percent = sender.tag
     }
 
     @objc private func openAccessibilitySettings() {
         NSWorkspace.shared.open(Self.accessibilitySettings)
+    }
+
+    @objc private func openConfig() {
+        ConfigFile.open()
+    }
+
+    @objc private func reload() {
+        reloadConfig()
     }
 }

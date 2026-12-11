@@ -2,25 +2,44 @@ import CoreGraphics
 import Testing
 @testable import SyzrCore
 
-@Suite struct ModeCycle {
-    @Test func cyclesThroughAllModesAndWraps() {
-        var mode = Mode.one
-        var seen: [Int] = []
-        for _ in 0..<6 {
-            seen.append(mode.percent)
-            mode = mode.next
-        }
-        #expect(seen == [1, 2, 5, 10, 25, 1])
+@Suite struct ModeListRules {
+    let v1Modes = ModeList([1, 2, 5, 10, 25])!
+
+    @Test func cyclesInFileOrderAndWraps() {
+        let modes = ModeList([25, 5, 50])!
+        #expect(modes.next(after: 25) == 5)
+        #expect(modes.next(after: 5) == 50)
+        #expect(modes.next(after: 50) == 25)
+    }
+
+    @Test func dropsDuplicatesKeepingFirst() {
+        #expect(ModeList([5, 10, 5])!.percents == [5, 10])
+    }
+
+    @Test func emptyListIsRejected() {
+        #expect(ModeList([]) == nil)
     }
 
     @Test func titleShowsPercent() {
-        #expect(Mode.five.title == "5%")
+        #expect(ModeList.title(7) == "7%")
     }
 
-    @Test func invalidStoredValueFallsBackToFive() {
-        #expect(Mode(stored: 0) == .five)
-        #expect(Mode(stored: 7) == .five)
-        #expect(Mode(stored: 25) == .twentyFive)
+    @Test func storedModeInListIsKept() {
+        #expect(v1Modes.resolve(stored: 25) == 25)
+    }
+
+    @Test func freshInstallPrefersFive() {
+        #expect(v1Modes.resolve(stored: 0) == 5)
+        #expect(ModeList([3, 33])!.resolve(stored: 0) == 3)
+    }
+
+    @Test func storedModeMissingFromListFallsBackToFirst() {
+        #expect(ModeList([3, 33, 50])!.resolve(stored: 5) == 3)
+        #expect(v1Modes.resolve(stored: 7) == 1)
+    }
+
+    @Test func nextAfterUnknownModeIsFirst() {
+        #expect(v1Modes.next(after: 7) == 1)
     }
 }
 

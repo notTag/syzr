@@ -1,17 +1,27 @@
 import AppKit
 import ApplicationServices
-import Carbon.HIToolbox
 import SyzrCore
+import os
+
+private let log = Logger(subsystem: "com.syzr.app", category: "config")
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusMenu: StatusMenu!
     private let hotKeys = HotKeyCenter()
+    private var lastGoodConfig: Config?
+
+    private var activeConfig: Config {
+        lastGoodConfig ?? .defaults
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        statusMenu = StatusMenu()
+        ConfigFile.createIfMissing()
+        let launchProblem = loadConfig()
+        statusMenu = StatusMenu(modes: activeConfig.modes) { [unowned self] in reloadConfig() }
+        statusMenu.configProblem = launchProblem
         promptForAccessibilityIfNeeded()
         limitAccessibilityWaits()
-        hotKeys.register(shortcuts())
+        registerHotKeys()
     }
 
     private func limitAccessibilityWaits() {
@@ -24,21 +34,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AXIsProcessTrustedWithOptions([promptOption: true] as CFDictionary)
     }
 
-    private func shortcuts() -> [HotKey] {
-        [
-            HotKey(kVK_ANSI_0) { [unowned self] in statusMenu.cycleMode() },
-            HotKey(kVK_ANSI_Equal) { [unowned self] in run(.grow) },
-            HotKey(kVK_ANSI_Equal, plus: shiftKey) { [unowned self] in run(.grow) },
-            HotKey(kVK_ANSI_Minus) { [unowned self] in run(.shrink) },
-            HotKey(kVK_RightArrow) { [unowned self] in run(.moveRight) },
-            HotKey(kVK_LeftArrow) { [unowned self] in run(.moveLeft) },
-            HotKey(kVK_ANSI_F) { [unowned self] in run(.fill) },
-            HotKey(kVK_ANSI_H) { [unowned self] in run(.fullHeight) },
-        ]
+    private func reloadConfig() {
+        statusMenu.configProblem = loadConfig()
+        statusMenu.use(activeConfig.modes)
+        registerHotKeys()
+    }
+
+    private func loadConfig() -> ConfigProblem? {
+        switch ConfigFile.load() {
+        case .success(let config):
+            lastGoodConfig = config
+            return nil
+        case .failure(let error):
+            log.error("Config rejected: \(error.message, privacy: .public)")
+            let fallback = lastGoodConfig == nil ? "defaults" : "last good config"
+            return ConfigProblem(title: "Config error — using \(fallback)", detail: error.message)
+        }
+    }
+
+    private func registerHotKeys() {
+        let (kept, duplicates) = activeConfig.uniqueBindings()
+        for duplicate in duplicates {
+            log.error("Skipped \(duplicate.action.rawValue, privacy: .public) \"\(duplicate.source, privacy: .public)\": combo already bound")
+        }
+        let shortcuts = kept.map { binding in
+            HotKey(combo: binding.combo, name: binding.source, action: handler(for: binding.action))
+        }
+        hotKeys.replaceAll(with: shortcuts)
+    }
+
+    private func handler(for action: HotKeyAction) -> () -> Void {
+        switch action {
+        case .cycleMode: return { [unowned self] in statusMenu.cycleMode() }
+        case .grow: return { [unowned self] in run(.grow) }
+        case .shrink: return { [unowned self] in run(.shrink) }
+        case .moveLeft: return { [unowned self] in run(.moveLeft) }
+        case .moveRight: return { [unowned self] in run(.moveRight) }
+        case .fill: return { [unowned self] in run(.fill) }
+        case .fullHeight: return { [unowned self] in run(.fullHeight) }
+        }
     }
 
     private func run(_ action: WindowAction) {
-        WindowMover.perform(action, mode: statusMenu.mode)
+        WindowMover.perform(action, stepPercent: statusMenu.percent)
     }
 }
 

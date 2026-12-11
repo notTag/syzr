@@ -12,10 +12,10 @@ public enum Layout {
         after action: WindowAction,
         window: CGRect,
         screen: CGRect,
-        mode: Mode
+        stepPercent: Int
     ) -> CGRect {
         let fitted = fitHorizontally(window, in: screen)
-        let step = (screen.width * CGFloat(mode.percent) / 100).rounded()
+        let step = (screen.width * CGFloat(stepPercent) / 100).rounded()
         let result: CGRect
         switch action {
         case .grow: result = grow(fitted, in: screen, by: step)

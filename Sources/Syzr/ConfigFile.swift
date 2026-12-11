@@ -23,7 +23,7 @@ enum ConfigFile {
 
     static func load() -> Result<Config, ConfigError> {
         guard let data = FileManager.default.contents(atPath: url.path) else {
-            return .success(.defaults)
+            return .failure(ConfigError("could not read \(url.path)"))
         }
         return Config.parse(data)
     }

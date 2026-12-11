@@ -7,7 +7,7 @@ public enum HotKeyAction: String, CaseIterable, Sendable {
 public struct ConfigError: Error, Equatable, Sendable {
     public let message: String
 
-    init(_ message: String) {
+    public init(_ message: String) {
         self.message = message
     }
 

@@ -1,18 +1,22 @@
-# PRD — Extend window upward, ⌘⌥⇧↑ (Ticket #7)
+# PRD — Extend window upward, ⌃⌥⌘↑ (Ticket #7)
+
+> Change (2026-12-11): the user moved the default to the standard ⌃⌥⌘ base
+> (`ctrl+option+cmd+up`). The earlier ⌘⌥⇧ base is gone. `up` is not bound in
+> `Config.defaultJSON`, so the new default has no conflict.
 
 Branch: `t7-cmd-option-shift` · Worktree: `/Users/nicktag/Code/Projects/syzr/.worktrees/t7`
 Next lane: Development. No design pass needed: this is a hotkey with no new UI (§9).
 Builds on: `docs/PRD-ticket-1.md` (v1) and `docs/PRD-ticket-3.md` (config file). Both are merged.
-Sibling: ticket #8 (⌘⌥⇧↓, extend downward) mirrors this one. Build the shared geometry once (§5).
+Sibling: ticket #8 (⌃⌥⌘↓, extend downward) mirrors this one. Build the shared geometry once (§5).
 
 ## 1. What we're building
 
-A new window action, `extendUp`. Pressing ⌘⌥⇧↑ makes the focused window taller by moving its
+A new window action, `extendUp`. Pressing ⌃⌥⌘↑ makes the focused window taller by moving its
 **top edge up** one step. The bottom edge stays put. The step is the active mode's percent of the
 screen's usable **height**.
 
 - Config name: `extendUp`, in `WindowAction`, `HotKeyAction` and `Config.defaultJSON`
-- Default binding: `cmd+option+shift+up`. This is ⌘⌥⇧, not the ⌃⌥⌘ used by every other default.
+- Default binding: `ctrl+option+cmd+up`, the same ⌃⌥⌘ base as every other default.
   Users can rebind it in `config.json` like any other action.
 
 ## 2. Who it's for
@@ -80,34 +84,30 @@ and reuses the first ticket's step and fit code instead of adding its own copy.
 ### Binding and dispatch
 
 - `HotKeyAction`: add `extendUp`.
-- `Config.defaultJSON`: add `"extendUp": ["cmd+option+shift+up"]`. `KeyCombo.parse` already
-  accepts `cmd`, `option`, `shift` and `up`, and the combo includes a non-shift modifier.
+- `Config.defaultJSON`: add `"extendUp": ["ctrl+option+cmd+up"]`. `KeyCombo.parse` already
+  accepts `ctrl`, `option`, `cmd` and `up`. No other default uses ⌃⌥⌘↑, so
+  `uniqueBindings()` won't drop it.
 - `main.swift` `handler(for:)`: `case .extendUp: return { [unowned self] in run(.extendUp) }`.
 - Because `WindowAction` and `HotKeyAction` switches must be exhaustive, the compiler flags any
   place that's missed.
 
-### Existing configs (see Open Question 1)
+### Existing configs (decided 2026-12-11: missing = unbound)
 
 Every install since ticket #3 has a `config.json` with a full `bindings` object, written on first
-launch. Under #3's rule, an action that is **missing from `bindings` gets no hotkey**
-(`Config.parseBindings` does a `continue` on a missing key). So under the current code, **no
-existing user gets ⌘⌥⇧↑** unless they add the line by hand or delete their config. That
-contradicts this ticket's AC ("existing configs without `extendUp` get the default binding").
+launch. #3's rule stays as it is: an action that is **missing from `bindings` gets no hotkey**
+(`Config.parseBindings` does a `continue` on a missing key). **No change to `Config` parsing.**
 
-Default this PRD takes (pending OQ1): **an action key that is absent from `bindings` → that
-action's default combos. An explicit `[]` → unbound.**
-- Change: in `parseBindings`, when the key is missing, append that action's bindings from
-  `Config.defaults` instead of skipping it. `init(root:)` already falls back to `Self.defaults`
-  for `modes`, so this matches existing code. This is safe while `defaultJSON` lists every action;
-  a config test should guard that.
-- Side effect: it changes a merged #3 rule. "Remove `fill` from `bindings` to unbind it" becomes
-  "set `"fill": []`". Update the #3 test or acceptance item to match, and change the
-  `PRD-ticket-3.md` wording.
+- Fresh installs, and anyone who deletes their config, get ⌃⌥⌘↑ from `defaultJSON`.
+- Existing users get `extendUp` once they add `"extendUp": ["ctrl+option+cmd+up"]` to
+  `bindings` and choose Reload Config. Put this line in the PR description.
+- This replaces the ticket's original AC ("existing configs without `extendUp` get the default
+  binding"). The user decided this.
+- Ticket #12 adds a settings window for keybindings, which will make this easier to discover.
 
 ## 6. Acceptance criteria
 
 - [ ] `extendUp` exists in `WindowAction` and `HotKeyAction`; the config name is `"extendUp"`.
-- [ ] A fresh install binds ⌘⌥⇧↑ to `extendUp`, and the binding can be changed in `config.json` and
+- [ ] A fresh install binds ⌃⌥⌘↑ to `extendUp`, and the binding can be changed in `config.json` and
       picked up with Reload Config.
 - [ ] Step = mode % × `visibleFrame.height`, rounded.
 - [ ] The bottom edge stays fixed and the top edge moves up by the step.
@@ -117,7 +117,8 @@ action's default combos. An explicit `[]` → unbound.**
 - [ ] x and width don't change.
 - [ ] Works on the display the window is on (multi-monitor, including a display arranged
       above or below the primary).
-- [ ] An existing config without `"extendUp"` gets the default binding (per OQ1 resolution).
+- [ ] An existing config without `"extendUp"` still loads with no error. `extendUp` is unbound
+      and every other binding works as before.
 
 ## 7. Tests
 
@@ -133,14 +134,13 @@ screen 1000×800 and 10 % steps (step = 80):
 - x and width unchanged in every case above
 
 Config tests (`ConfigTests.swift`):
-- `Config.defaults` contains `extendUp` → `cmd+option+shift+up`
-- an old config with a `bindings` object that doesn't have `extendUp` still loads, and (per OQ1)
-  `extendUp` gets the default combo
-- `"extendUp": []` → unbound
-- every `HotKeyAction` case appears in `defaultJSON`, which guards the fallback
+- `Config.defaults` contains `extendUp` → `ctrl+option+cmd+up`
+- an old config with a `bindings` object that doesn't have `extendUp` still loads, and `extendUp`
+  has no binding
+- `"extendUp": ["ctrl+option+shift+up"]` (custom) parses and replaces the default
 
 Manual check (real windows):
-- single monitor: a Terminal window at half height. Press ⌘⌥⇧↑ several times; the top climbs
+- single monitor: a Terminal window at half height. Press ⌃⌥⌘↑ several times; the top climbs
   until it reaches the menu bar, then stops.
 - multi-monitor: the same on a second display, including one arranged above the primary.
 - an app with a maximum height or fixed height (e.g. System Settings) doesn't crash or jump;
@@ -160,9 +160,6 @@ Development.
 
 ## 10. Risks / notes
 
-- ⌘⌥⇧↑ is a global Carbon hotkey, so while SYZR runs it takes the combo from every app. Some
-  editors bind ⌘⌥⇧↑ (multi-cursor or line operations). Users can rebind it; we keep the AC
-  default.
 - If Carbon registration fails because another app owns the combo, `extendUp` is logged and
   stays unbound. This is the same behavior as today, no new work.
 - Some apps snap sizes to cell grids (terminals). The result can be a few points short of
@@ -170,8 +167,5 @@ Development.
 
 ## Open questions
 
-1. **Missing action keys in an existing `config.json`**: should an action that is absent from
-   `bindings` fall back to its default (needed for existing users to get ⌘⌥⇧↑, and for #8's
-   ⌘⌥⇧↓), with only `[]` meaning unbound? That reverses #3's rule that "missing = unbound". The
-   other choice is to keep #3's rule, so existing users add `"extendUp"` by hand or regenerate
-   their config. This PRD assumes the **fallback** answer.
+None. The question about missing keys was answered on 2026-12-11: a missing action stays
+unbound (§5).

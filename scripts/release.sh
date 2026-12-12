@@ -65,7 +65,10 @@ spctl --assess --type execute -vv "$app" 2>&1 | tee /dev/stderr \
 
 ditto -c -k --keepParent "$app" "$release_zip"
 
+support_link="https://buy.stripe.com/REPLACE_WITH_LIVE_LINK"
+support_notes="SYZR is free. If it helps you, you can pay what you want to support it: [Support SYZR]($support_link)"
+
 echo
 echo "Release artifact: $release_zip"
 echo "Publish with:"
-echo "  gh release create v$version $release_zip --target $commit --title \"SYZR $version\" --generate-notes"
+echo "  gh release create v$version $release_zip --target $commit --title \"SYZR $version\" --notes \"$support_notes\" --generate-notes"

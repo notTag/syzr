@@ -127,3 +127,49 @@ private func roundTrip(_ config: Config) throws -> Config {
         #expect(reset.bindings == Config.defaults.bindings)
     }
 }
+
+@Suite struct ActionExplanations {
+    @Test func everyActionHasItsOwnExplanation() {
+        let explanations = HotKeyAction.allCases.map(\.explanation)
+        #expect(explanations.allSatisfy { !$0.isEmpty })
+        #expect(Set(explanations).count == explanations.count)
+    }
+
+    @Test func centerExplanationMatchesLayout() {
+        let centerPercent = Int((Layout.centerWidthFraction * 100).rounded())
+        #expect(HotKeyAction.center.explanation.contains("\(centerPercent)%"))
+    }
+}
+
+@Suite struct InfoTipVisibility {
+    @Test func hoverWinsOverFocus() {
+        var tip = InfoTipState()
+        tip.setFocused(true, for: .grow)
+        tip.setHovered(true, for: .shrink)
+        #expect(tip.visibleAction == .shrink)
+        tip.setHovered(false, for: .shrink)
+        #expect(tip.visibleAction == .grow)
+        tip.setFocused(false, for: .grow)
+        #expect(tip.visibleAction == nil)
+    }
+
+    @Test func lateExitFromPreviousIconKeepsTheNewOne() {
+        var tip = InfoTipState()
+        tip.setHovered(true, for: .grow)
+        tip.setHovered(true, for: .shrink)
+        tip.setHovered(false, for: .grow)
+        #expect(tip.visibleAction == .shrink)
+    }
+
+    @Test func dismissedTipStaysClosedUntilReentered() {
+        var tip = InfoTipState()
+        tip.setFocused(true, for: .grow)
+        tip.setHovered(true, for: .grow)
+        tip.dismiss()
+        #expect(tip.visibleAction == nil)
+        tip.setHovered(false, for: .grow)
+        #expect(tip.visibleAction == nil)
+        tip.setHovered(true, for: .grow)
+        #expect(tip.visibleAction == .grow)
+    }
+}

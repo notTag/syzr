@@ -1,7 +1,7 @@
 import Foundation
 
 public enum HotKeyAction: String, CaseIterable, Sendable {
-    case cycleMode, grow, shrink, moveLeft, moveRight, extendLeft, fill, fullHeight, center, extendUp, extendDown
+    case cycleMode, grow, shrink, moveLeft, moveRight, extendLeft, fill, fullHeight, center, extendUp, extendDown, displayNext, displayPrevious
 }
 
 public struct ConfigError: Error, Equatable, Sendable {
@@ -30,17 +30,19 @@ public struct Config: Equatable, Sendable {
     {
       "modes": [1, 2, 5, 10, 25],
       "bindings": {
-        "cycleMode":  ["ctrl+option+cmd+0"],
-        "grow":       ["ctrl+option+cmd+=", "ctrl+option+cmd+shift+="],
-        "shrink":     ["ctrl+option+cmd+-"],
-        "moveLeft":   ["ctrl+option+cmd+left"],
-        "moveRight":  ["ctrl+option+cmd+right"],
-        "extendLeft": ["ctrl+option+cmd+shift+left"],
-        "fill":       ["ctrl+option+cmd+f"],
-        "fullHeight": ["ctrl+option+cmd+h"],
-        "center":     ["ctrl+option+cmd+c"],
-        "extendUp":   ["ctrl+option+cmd+up"],
-        "extendDown": ["ctrl+option+cmd+down"]
+        "cycleMode":       ["ctrl+option+cmd+0"],
+        "grow":            ["ctrl+option+cmd+=", "ctrl+option+cmd+shift+="],
+        "shrink":          ["ctrl+option+cmd+-"],
+        "moveLeft":        ["ctrl+option+cmd+left"],
+        "moveRight":       ["ctrl+option+cmd+right"],
+        "extendLeft":      ["ctrl+option+cmd+shift+left"],
+        "fill":            ["ctrl+option+cmd+f"],
+        "fullHeight":      ["ctrl+option+cmd+h"],
+        "center":          ["ctrl+option+cmd+c"],
+        "extendUp":        ["ctrl+option+cmd+up"],
+        "extendDown":      ["ctrl+option+cmd+down"],
+        "displayNext":     ["ctrl+option+cmd+]"],
+        "displayPrevious": ["ctrl+option+cmd+["]
       }
     }
 

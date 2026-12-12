@@ -18,5 +18,5 @@ depends = ["build"]
 run = ".build/debug/Syzr"
 
 [tasks.clean]
-description = "Remove .build/ and build/"
-run = "rm -rf .build build"
+description = "Remove .build/ and build/; refuses extra args"
+run = "sh -c 'test $# -eq 0 && rm -rf .build build' clean"

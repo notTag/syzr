@@ -47,8 +47,8 @@ depends = ["build"]
 run = ".build/debug/Syzr"
 
 [tasks.clean]
-description = "Remove .build/ and build/"
-run = "rm -rf .build build"
+description = "Remove .build/ and build/; refuses extra args"
+run = "sh -c 'test $# -eq 0 && rm -rf .build build' clean"
 ```
 
 Implementer may adjust wording; the shape above is the contract.
@@ -65,6 +65,7 @@ Implementer may adjust wording; the shape above is the contract.
   permission for a raw debug binary is the terminal's, not SYZR.app's — expected, note in description
   or feature-map is enough.
 - **`clean`** — only `.build` and `build`; never touches `Package.resolved` or anything else.
+  mise appends extra args to `run`, so the task fails on any instead of passing them to `rm`.
 - **`min_version`** — `2026.9.0` (installed is 2026.9.4). Older mise errors out instead of
   misreading the file. Verified accepted by 2026.9.4.
 - **Trust** — first use in a checkout/worktree needs `mise trust` once (standard mise behavior for a

@@ -10,6 +10,8 @@ scripts/bundle.sh && open build/SYZR.app
 with hardened runtime and a secure timestamp. A Developer ID signature keeps the same designated
 requirement across rebuilds, so the Accessibility grant survives them.
 
+The secure timestamp needs a network connection. Offline, use `SYZR_SIGN_IDENTITY=-`.
+
 | Variable | Effect |
 |---|---|
 | `SYZR_SIGN_IDENTITY` unset | First `Developer ID Application` identity, else ad-hoc with a warning |
@@ -43,8 +45,8 @@ scripts/release.sh --dry-run 1.1.0   # bundle and check the signature only
 scripts/release.sh 1.1.0
 ```
 
-On a clean tree at a pushed commit, `release.sh` bundles a universal app with `SYZR_VERSION`,
-refuses ad-hoc builds, notarizes (`notarytool submit --wait`), staples, checks the app with `spctl`
+On a clean tree at a pushed commit, with a version not yet tagged on origin, `release.sh` bundles a universal app with `SYZR_VERSION`,
+refuses builds without a Developer ID signature, notarizes (`notarytool submit --wait`), staples, checks the app with `spctl`
 and writes `build/SYZR-<version>.zip`. If notarization is rejected it prints the notary log and exits non-zero.
 
 It does not publish. It prints the command to run after you check the build:

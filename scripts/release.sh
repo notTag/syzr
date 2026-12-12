@@ -21,6 +21,8 @@ commit="$(git rev-parse HEAD)"
 if ! $dry_run; then
   [ -z "$(git status --porcelain)" ] || fail "working tree is dirty; commit or stash first"
   [ -n "$(git branch --remotes --contains "$commit")" ] || fail "commit $commit is not pushed; push it first"
+  existing_tag="$(git ls-remote --tags origin "refs/tags/v$version")"
+  [ -z "$existing_tag" ] || fail "tag v$version already exists on origin; pick a new version"
 fi
 
 SYZR_VERSION="$version" SYZR_ARCHS="arm64 x86_64" scripts/bundle.sh
@@ -30,8 +32,8 @@ upload_zip="build/SYZR-$version-notarize.zip"
 release_zip="build/SYZR-$version.zip"
 profile="${SYZR_NOTARY_PROFILE:-syzr-notary}"
 
-codesign -dv "$app" 2>&1 | grep -q '^TeamIdentifier=not set' \
-  && fail "$app is ad-hoc signed; a Developer ID Application identity is required"
+codesign -dvv "$app" 2>&1 | grep -q '^Authority=Developer ID Application' \
+  || fail "$app is not signed with a Developer ID Application identity"
 
 if $dry_run; then
   codesign -d -r- "$app"

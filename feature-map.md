@@ -9,7 +9,7 @@
 
 ## Global hotkeys — #1, rebindable #3
 - Registration + reload — `Sources/Syzr/HotKeys.swift`, `Sources/Syzr/main.swift`
-- Defaults (⌃⌥⌘): 0 cycle mode, = / + grow, - shrink, ← → move, F fill, H full height — `Sources/SyzrCore/Config.swift`
+- Defaults (⌃⌥⌘): 0 cycle mode, = / + grow, - shrink, ← → move, F fill, H full height, C center column (52% width, full height) #9, ↑ extend up #7 — `Sources/SyzrCore/Config.swift`
 - Window math — `Sources/SyzrCore/Layout.swift`
 - Focused window read/write via Accessibility — `Sources/Syzr/FocusedWindow.swift`
 - Screen resolution + AX/AppKit coordinate flip — `Sources/SyzrCore/Displays.swift`

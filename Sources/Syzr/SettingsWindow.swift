@@ -1,0 +1,381 @@
+import AppKit
+import Carbon.HIToolbox
+import SwiftUI
+import SyzrCore
+
+final class SettingsModel: ObservableObject {
+    struct Slot: Equatable {
+        let action: HotKeyAction
+        let index: Int?
+    }
+
+    @Published var config = Config.defaults
+    @Published var problem: ConfigProblem?
+    @Published private(set) var saveError: String?
+    @Published var unregisteredCombos: Set<KeyCombo> = []
+    @Published private(set) var recordingSlot: Slot?
+    @Published private(set) var recordingProblem: String?
+
+    var save: (Config) throws -> Void = { _ in }
+    var reload: () -> Void = {}
+    var setHotKeysSuspended: (Bool) -> Void = { _ in }
+
+    var isReadOnly: Bool { problem != nil }
+
+    func startRecording(_ slot: Slot) {
+        guard !isReadOnly else { return }
+        if recordingSlot == nil {
+            setHotKeysSuspended(true)
+        }
+        recordingSlot = slot
+        recordingProblem = nil
+    }
+
+    func stopRecording() {
+        guard recordingSlot != nil else { return }
+        recordingSlot = nil
+        recordingProblem = nil
+        setHotKeysSuspended(false)
+    }
+
+    func record(keyCode: Int, modifiers: Int) {
+        guard let slot = recordingSlot else { return }
+        let isPlainKey = modifiers == 0
+        if isPlainKey && keyCode == kVK_Escape {
+            stopRecording()
+            return
+        }
+        if isPlainKey && keyCode == kVK_Delete {
+            stopRecording()
+            remove(slot)
+            return
+        }
+        do {
+            let combo = try KeyCombo.recorded(keyCode: keyCode, modifiers: modifiers)
+            stopRecording()
+            place(combo, in: slot)
+        } catch {
+            recordingProblem = (error as? ConfigError)?.message
+        }
+    }
+
+    func remove(_ slot: Slot) {
+        guard let removedCombo = combo(in: slot) else { return }
+        updateCombos(for: slot.action) { combos in
+            if let index = combos.firstIndex(of: removedCombo) {
+                combos.remove(at: index)
+            }
+        }
+    }
+
+    func setCombos(_ combos: [KeyCombo], for action: HotKeyAction) {
+        updateCombos(for: action) { $0 = combos }
+    }
+
+    func resetAll() {
+        applyToLatestConfig { $0.resettingBindings() }
+    }
+
+    private func applyToLatestConfig(_ edit: (Config) -> Config) {
+        reload()
+        guard !isReadOnly else { return }
+        do {
+            try save(edit(config))
+            saveError = nil
+        } catch {
+            saveError = "Couldn't save config.json: \(error.localizedDescription)"
+        }
+    }
+
+    private func updateCombos(for action: HotKeyAction, _ update: (inout [KeyCombo]) -> Void) {
+        applyToLatestConfig { latest in
+            var combos = latest.combos(for: action)
+            update(&combos)
+            return latest.replacingCombos(combos, for: action)
+        }
+    }
+
+    private func combo(in slot: Slot) -> KeyCombo? {
+        slot.index.map { config.combos(for: slot.action)[$0] }
+    }
+
+    private func place(_ combo: KeyCombo, in slot: Slot) {
+        let replacedCombo = self.combo(in: slot)
+        updateCombos(for: slot.action) { combos in
+            if let replacedCombo, let index = combos.firstIndex(of: replacedCombo) {
+                combos[index] = combo
+            } else {
+                combos.append(combo)
+            }
+        }
+    }
+}
+
+final class SettingsWindow: NSObject, NSWindowDelegate {
+    private let model: SettingsModel
+    private var eventMonitor: Any?
+
+    private lazy var window: NSWindow = {
+        let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))
+        window.title = "SYZR Settings"
+        window.styleMask = [.titled, .closable]
+        window.isReleasedWhenClosed = false
+        window.delegate = self
+        window.center()
+        window.setFrameAutosaveName("SettingsWindow")
+        return window
+    }()
+
+    init(model: SettingsModel) {
+        self.model = model
+        super.init()
+        eventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown]) { [weak self] event in
+            self?.intercept(event)
+        }
+    }
+
+    func show() {
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        model.reload()
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        model.stopRecording()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        model.stopRecording()
+        NSApp.hide(nil)
+    }
+
+    private func intercept(_ event: NSEvent) -> NSEvent? {
+        guard model.recordingSlot != nil else { return event }
+        guard event.type == .keyDown else {
+            model.stopRecording()
+            return event
+        }
+        model.record(keyCode: Int(event.keyCode), modifiers: Self.carbonModifiers(event.modifierFlags))
+        return nil
+    }
+
+    private static func carbonModifiers(_ flags: NSEvent.ModifierFlags) -> Int {
+        let flagMasks: [(NSEvent.ModifierFlags, Int)] = [
+            (.control, controlKey), (.option, optionKey), (.command, cmdKey), (.shift, shiftKey),
+        ]
+        return flagMasks.filter { flags.contains($0.0) }.reduce(0) { $0 | $1.1 }
+    }
+}
+
+private struct SettingsView: View {
+    @ObservedObject var model: SettingsModel
+    @State private var confirmingResetAll = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 12) {
+                if let problem = model.problem {
+                    ProblemBanner(problem: problem, reload: model.reload)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Keyboard Shortcuts").font(.headline)
+                    Text("Changes apply immediately and are saved to config.json.").foregroundStyle(.secondary)
+                    if let saveError = model.saveError {
+                        Text(saveError).foregroundStyle(.red)
+                    }
+                }
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(HotKeyAction.allCases, id: \.self) { action in
+                            if action != HotKeyAction.allCases.first {
+                                Divider()
+                            }
+                            ActionRow(model: model, action: action)
+                        }
+                    }
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .controlBackgroundColor)))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(nsColor: .separatorColor)))
+                    .disabled(model.isReadOnly)
+                }
+                .frame(height: 460)
+            }
+            .padding(20)
+            Divider()
+            HStack {
+                Button("Open Config…") { ConfigFile.open() }
+                Spacer()
+                Button("Reset All to Defaults…") { confirmingResetAll = true }
+                    .disabled(model.isReadOnly)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+        }
+        .frame(width: 560)
+        .confirmationDialog("Reset all shortcuts to the defaults?", isPresented: $confirmingResetAll) {
+            Button("Reset All", role: .destructive) { model.resetAll() }
+        } message: {
+            Text("Modes are not changed.")
+        }
+    }
+}
+
+private struct ProblemBanner: View {
+    let problem: ConfigProblem
+    let reload: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(problem.title, systemImage: "exclamationmark.triangle.fill").font(.headline)
+            Text(problem.detail).font(.callout)
+            Text("Shortcuts are read-only until config.json is fixed.").font(.callout).foregroundStyle(.secondary)
+            HStack {
+                Button("Open Config…") { ConfigFile.open() }
+                Button("Reload Config", action: reload)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.red.opacity(0.1)))
+    }
+}
+
+private struct RowNote: Hashable {
+    let text: String
+    let color: Color
+    let warns: Bool
+}
+
+private struct ActionRow: View {
+    @ObservedObject var model: SettingsModel
+    let action: HotKeyAction
+
+    private var combos: [KeyCombo] { model.config.combos(for: action) }
+    private var defaultCombos: [KeyCombo] { Config.defaultCombos(for: action) }
+    private var isDefault: Bool { combos == defaultCombos }
+    private var isAddingCombo: Bool { model.recordingSlot == SettingsModel.Slot(action: action, index: nil) }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text(action.label).padding(.top, 3)
+            Spacer()
+            VStack(alignment: .trailing, spacing: 6) {
+                if combos.isEmpty {
+                    unboundSlot
+                } else {
+                    ForEach(Array(combos.enumerated()), id: \.offset) { index, combo in
+                        slot(index: index, combo: combo)
+                    }
+                    if isAddingCombo {
+                        slot(index: nil, combo: nil)
+                    }
+                }
+            }
+            Button("Reset") { model.setCombos(defaultCombos, for: action) }
+                .buttonStyle(.plain)
+                .foregroundStyle(isDefault ? Color.secondary : Color.accentColor)
+                .disabled(isDefault)
+                .padding(.top, 3)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+    }
+
+    @ViewBuilder
+    private var unboundSlot: some View {
+        HStack {
+            slot(index: nil, combo: nil)
+            if !defaultCombos.isEmpty && !isAddingCombo {
+                Button("Use default " + defaultCombos.map(\.symbols).joined(separator: ", ")) {
+                    model.setCombos(defaultCombos, for: action)
+                }
+                .buttonStyle(.link)
+            }
+        }
+    }
+
+    private func slot(index: Int?, combo: KeyCombo?) -> some View {
+        let slot = SettingsModel.Slot(action: action, index: index)
+        let isRecording = model.recordingSlot == slot
+        let notes = isRecording ? recordingNotes : comboNotes(index: index, combo: combo)
+        return VStack(alignment: .trailing, spacing: 2) {
+            HStack(spacing: 6) {
+                if notes.contains(where: \.warns) {
+                    Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
+                }
+                ComboField(text: combo?.symbols ?? "None", isRecording: isRecording, isUnbound: combo == nil) {
+                    model.startRecording(slot)
+                }
+                if !combos.isEmpty {
+                    slotButtons(slot)
+                }
+            }
+            ForEach(notes, id: \.self) { note in
+                Text(note.text).font(.caption).foregroundStyle(note.color)
+            }
+        }
+    }
+
+    private func slotButtons(_ slot: SettingsModel.Slot) -> some View {
+        HStack(spacing: 6) {
+            if combos.count > 1 && slot.index != nil {
+                Button { model.remove(slot) } label: { Image(systemName: "xmark.circle.fill") }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .help("Remove this shortcut")
+            }
+            if slot.index == combos.count - 1 && !isAddingCombo {
+                Button { model.startRecording(.init(action: action, index: nil)) } label: { Image(systemName: "plus.circle") }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .help("Add another shortcut")
+            }
+        }
+        .frame(width: 40, alignment: .leading)
+    }
+
+    private var recordingNotes: [RowNote] {
+        if let problem = model.recordingProblem {
+            return [RowNote(text: problem, color: .red, warns: false)]
+        }
+        return [RowNote(text: "Esc to cancel · ⌫ to clear", color: .secondary, warns: false)]
+    }
+
+    private func comboNotes(index: Int?, combo: KeyCombo?) -> [RowNote] {
+        guard let index, let combo else { return [] }
+        var notes: [RowNote] = []
+        let bindingIndices = model.config.bindings.indices.filter { model.config.bindings[$0].action == action }
+        if let duplicateNote = model.config.duplicateNote(forBindingAt: bindingIndices[index]) {
+            notes.append(RowNote(text: duplicateNote, color: .orange, warns: true))
+        }
+        if model.unregisteredCombos.contains(combo) {
+            notes.append(RowNote(text: "Couldn't register. Another app may be using this shortcut.", color: .red, warns: false))
+        }
+        return notes
+    }
+}
+
+private struct ComboField: View {
+    let text: String
+    let isRecording: Bool
+    let isUnbound: Bool
+    let startRecording: () -> Void
+
+    var body: some View {
+        Button(action: startRecording) {
+            Text(isRecording ? "Type shortcut…" : text)
+                .foregroundStyle(isRecording ? Color.accentColor : isUnbound ? .secondary : .primary)
+                .frame(width: 130)
+                .padding(.vertical, 4)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(RoundedRectangle(cornerRadius: 6).fill(Color(nsColor: .windowBackgroundColor)))
+        .overlay(
+            RoundedRectangle(cornerRadius: 6)
+                .stroke(isRecording ? Color.accentColor : Color(nsColor: .separatorColor), lineWidth: isRecording ? 2 : 1)
+        )
+    }
+}

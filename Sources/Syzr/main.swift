@@ -9,6 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusMenu: StatusMenu!
     private let hotKeys = HotKeyCenter()
     private var lastGoodConfig: Config?
+    private let settings = SettingsModel()
+    private lazy var settingsWindow = SettingsWindow(model: settings)
 
     private var activeConfig: Config {
         lastGoodConfig ?? .defaults
@@ -17,11 +19,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         ConfigFile.createIfMissing()
         let launchProblem = loadConfig()
-        statusMenu = StatusMenu(modes: activeConfig.modes) { [unowned self] in reloadConfig() }
+        statusMenu = StatusMenu(
+            modes: activeConfig.modes,
+            reloadConfig: { [unowned self] in reloadConfig() },
+            openSettings: { [unowned self] in settingsWindow.show() }
+        )
         statusMenu.configProblem = launchProblem
+        connectSettings()
         promptForAccessibilityIfNeeded()
         limitAccessibilityWaits()
         registerHotKeys()
+    }
+
+    private func connectSettings() {
+        settings.save = { [unowned self] config in
+            try ConfigFile.save(config)
+            reloadConfig()
+        }
+        settings.reload = { [unowned self] in reloadConfig() }
+        settings.setHotKeysSuspended = { [unowned self] suspended in
+            if suspended {
+                hotKeys.replaceAll(with: [])
+            } else {
+                registerHotKeys()
+            }
+        }
+        showActiveConfigInSettings()
+    }
+
+    private func showActiveConfigInSettings() {
+        settings.config = activeConfig
+        settings.problem = statusMenu.configProblem
     }
 
     private func limitAccessibilityWaits() {
@@ -35,9 +63,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func reloadConfig() {
+        settings.stopRecording()
         statusMenu.configProblem = loadConfig()
         statusMenu.use(activeConfig.modes)
         registerHotKeys()
+        showActiveConfigInSettings()
     }
 
     private func loadConfig() -> ConfigProblem? {
@@ -60,7 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let shortcuts = kept.map { binding in
             HotKey(combo: binding.combo, name: binding.source, action: handler(for: binding.action))
         }
-        hotKeys.replaceAll(with: shortcuts)
+        settings.unregisteredCombos = hotKeys.replaceAll(with: shortcuts)
     }
 
     private func handler(for action: HotKeyAction) -> () -> Void {
@@ -72,6 +102,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .moveRight: return { [unowned self] in run(.moveRight) }
         case .fill: return { [unowned self] in run(.fill) }
         case .fullHeight: return { [unowned self] in run(.fullHeight) }
+        case .center: return { [unowned self] in run(.center) }
+        case .extendUp: return { [unowned self] in run(.extendUp) }
+        case .extendDown: return { [unowned self] in run(.extendDown) }
         }
     }
 

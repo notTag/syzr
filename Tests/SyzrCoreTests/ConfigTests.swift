@@ -39,6 +39,8 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
             [kVK_ANSI_C, hyper],
             [kVK_UpArrow, hyper],
             [kVK_DownArrow, hyper],
+            [kVK_ANSI_RightBracket, hyper],
+            [kVK_ANSI_LeftBracket, hyper],
             [kVK_Return, hyper],
         ])
     }
@@ -68,6 +70,12 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
         let bound = combos(#"{"bindings": {"extendDown": ["ctrl+down"]}}"#)
         #expect(bound[.extendDown]?.count == 1)
         #expect(bound.count == 1)
+    }
+
+    @Test func bindsDisplayMoves() {
+        let actions = Config.defaults.bindings.map(\.action)
+        #expect(actions.contains(.displayNext))
+        #expect(actions.contains(.displayPrevious))
     }
 
     @Test func emptyObjectUsesDefaults() throws {

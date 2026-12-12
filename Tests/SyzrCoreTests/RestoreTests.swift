@@ -45,27 +45,27 @@ private let later = CGRect(x: 500, y: 20, width: 600, height: 200)
     }
 }
 
-@Suite struct Clamp {
+@Suite struct FitOntoDisplay {
     private let display = CGRect(x: 0, y: 0, width: 1000, height: 800)
 
     @Test func frameInsideIsUnchanged() {
         let inside = CGRect(x: 100, y: 100, width: 400, height: 300)
-        #expect(Layout.clamp(inside, into: display) == inside)
+        #expect(Displays.fit(inside, in: display) == inside)
     }
 
     @Test func offScreenFrameShiftsInByTheLeastAmount() {
         let rightOfDisplay = CGRect(x: 1500, y: -200, width: 400, height: 300)
-        #expect(Layout.clamp(rightOfDisplay, into: display) == CGRect(x: 600, y: 0, width: 400, height: 300))
+        #expect(Displays.fit(rightOfDisplay, in: display) == CGRect(x: 600, y: 0, width: 400, height: 300))
     }
 
     @Test func oversizedFrameIsCappedToTheScreen() {
         let oversized = CGRect(x: -100, y: 50, width: 2000, height: 900)
-        #expect(Layout.clamp(oversized, into: display) == display)
+        #expect(Displays.fit(oversized, in: display) == display)
     }
 
     @Test func offsetScreenIsRespected() {
         let externalDisplay = CGRect(x: -1440, y: 0, width: 1440, height: 900)
         let leftOfIt = CGRect(x: -3000, y: 100, width: 500, height: 400)
-        #expect(Layout.clamp(leftOfIt, into: externalDisplay) == CGRect(x: -1440, y: 100, width: 500, height: 400))
+        #expect(Displays.fit(leftOfIt, in: externalDisplay) == CGRect(x: -1440, y: 100, width: 500, height: 400))
     }
 }

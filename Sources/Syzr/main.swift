@@ -104,6 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .fullHeight: return { [unowned self] in run(.fullHeight) }
         case .center: return { [unowned self] in run(.center) }
         case .extendUp: return { [unowned self] in run(.extendUp) }
+        case .extendDown: return { [unowned self] in run(.extendDown) }
         }
     }
 

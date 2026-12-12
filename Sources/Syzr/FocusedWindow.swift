@@ -31,24 +31,18 @@ struct FocusedWindow {
         return CGRect(origin: origin, size: size)
     }
 
-    func setAccessibilityFrame(_ frame: CGRect, keepingBottomEdge: Bool) {
-        setPosition(frame.origin)
-        setSize(frame.size)
-        let acceptedHeight = accessibilityFrame?.height ?? frame.height
-        let top = keepingBottomEdge ? frame.maxY - acceptedHeight : frame.minY
-        setPosition(CGPoint(x: frame.minX, y: top))
+    func setAccessibilityFrame(_ frame: CGRect) {
+        setAccessibilityOrigin(frame.origin)
+        var size = frame.size
+        let dimensions = AXValueCreate(.cgSize, &size)!
+        AXUIElementSetAttributeValue(element, kAXSizeAttribute as CFString, dimensions)
+        setAccessibilityOrigin(frame.origin)
     }
 
-    private func setPosition(_ position: CGPoint) {
-        var origin = position
-        let value = AXValueCreate(.cgPoint, &origin)!
-        AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, value)
-    }
-
-    private func setSize(_ size: CGSize) {
-        var dimensions = size
-        let value = AXValueCreate(.cgSize, &dimensions)!
-        AXUIElementSetAttributeValue(element, kAXSizeAttribute as CFString, value)
+    func setAccessibilityOrigin(_ origin: CGPoint) {
+        var origin = origin
+        let position = AXValueCreate(.cgPoint, &origin)!
+        AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, position)
     }
 
     private func value<T>(of attribute: String, as type: AXValueType) -> T? {
@@ -75,6 +69,24 @@ enum WindowMover {
         guard let screen = screenIndex.map({ screens[$0] }) ?? NSScreen.main else { return }
         let target = Layout.frame(after: action, window: appKitFrame, screen: screen.visibleFrame, stepPercent: stepPercent)
         let accessibilityTarget = Displays.flipped(target, primaryHeight: primaryHeight)
-        window.setAccessibilityFrame(accessibilityTarget, keepingBottomEdge: action == .extendUp)
+        window.setAccessibilityFrame(accessibilityTarget)
+        if action == .center {
+            recenterIfWidthRefused(window, target: accessibilityTarget, screen: screen.visibleFrame)
+        }
+        if action == .extendUp {
+            restoreBottomIfHeightRefused(window, target: accessibilityTarget)
+        }
+    }
+
+    private static func restoreBottomIfHeightRefused(_ window: FocusedWindow, target: CGRect) {
+        guard let actualHeight = window.accessibilityFrame?.height, actualHeight != target.height else { return }
+        let top = target.maxY - actualHeight
+        window.setAccessibilityOrigin(CGPoint(x: target.minX, y: top))
+    }
+
+    private static func recenterIfWidthRefused(_ window: FocusedWindow, target: CGRect, screen: CGRect) {
+        guard let actualWidth = window.accessibilityFrame?.width, actualWidth != target.width else { return }
+        let x = Layout.centeredX(width: actualWidth, in: screen)
+        window.setAccessibilityOrigin(CGPoint(x: x, y: target.minY))
     }
 }

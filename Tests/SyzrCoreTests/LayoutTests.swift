@@ -233,3 +233,38 @@ func horizontal(
         #expect(Layout.centeredX(width: 1500, in: laptop) == 0)
     }
 }
+
+func extendUp(y: CGFloat, height: CGFloat, on display: CGRect = screen) -> [CGFloat] {
+    let start = CGRect(x: display.minX + 300, y: display.minY + y, width: 400, height: height)
+    let result = Layout.frame(after: .extendUp, window: start, screen: display, stepPercent: 10)
+    #expect(result.minX == start.minX && result.width == start.width)
+    return [result.minY - display.minY, result.height]
+}
+
+@Suite struct ExtendUp {
+    @Test func growsTopByHeightStep() {
+        #expect(extendUp(y: 100, height: 400) == [100, 480])
+    }
+
+    @Test func clampsAtScreenTop() {
+        #expect(extendUp(y: 100, height: 650) == [100, 700])
+    }
+
+    @Test func alreadyAtTopIsUnchanged() {
+        #expect(extendUp(y: 400, height: 400) == [400, 400])
+    }
+
+    @Test func tallerThanScreenFitsToScreen() {
+        #expect(extendUp(y: 100, height: 900) == [0, 800])
+    }
+
+    @Test func partlyBelowScreenMovesUpThenExtends() {
+        #expect(extendUp(y: -50, height: 400) == [0, 480])
+    }
+
+    @Test func usesSecondaryDisplayBounds() {
+        let secondary = CGRect(x: 1000, y: -300, width: 1000, height: 800)
+        #expect(extendUp(y: 100, height: 400, on: secondary) == [100, 480])
+        #expect(extendUp(y: 100, height: 650, on: secondary) == [100, 700])
+    }
+}

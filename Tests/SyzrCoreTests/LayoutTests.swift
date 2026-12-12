@@ -182,6 +182,52 @@ func horizontal(
     }
 }
 
+@Suite struct ExtendRight {
+    let leftSecondary = CGRect(x: -1000, y: 0, width: 1000, height: 800)
+
+    @Test func leftSideWindowExtendsRightKeepingLeftEdge() {
+        #expect(horizontal(.extendRight, x: 200, width: 300) == [200, 400])
+    }
+
+    @Test func leftJustifiedExtendsRight() {
+        #expect(horizontal(.extendRight, x: 0, width: 300) == [0, 400])
+    }
+
+    @Test func clampsAtScreenRightEdge() {
+        #expect(horizontal(.extendRight, x: 650, width: 300) == [650, 350])
+    }
+
+    @Test func atScreenRightEdgeIsNoOp() {
+        #expect(horizontal(.extendRight, x: 500, width: 500) == [500, 500])
+    }
+
+    @Test func widerThanScreenFitsToScreen() {
+        #expect(horizontal(.extendRight, x: -100, width: 1200) == [0, 1000])
+    }
+
+    @Test func hangingOffLeftEdgeIsPulledInThenExtended() {
+        #expect(horizontal(.extendRight, x: -100, width: 300) == [0, 400])
+    }
+
+    @Test func hangingOffRightEdgeIsPulledInOnly() {
+        #expect(horizontal(.extendRight, x: 800, width: 300) == [700, 300])
+    }
+
+    @Test func extendsOnNegativeOriginScreen() {
+        #expect(horizontal(.extendRight, x: -800, width: 300, on: leftSecondary) == [-800, 400])
+    }
+
+    @Test func clampsAtNegativeOriginScreenEdge() {
+        #expect(horizontal(.extendRight, x: -350, width: 300, on: leftSecondary) == [-350, 350])
+    }
+
+    @Test func keepsVerticalFrame() {
+        let result = Layout.frame(after: .extendRight, window: window(x: 200, width: 300), screen: screen, stepPercent: 10)
+        #expect(result.minY == windowY)
+        #expect(result.height == windowHeight)
+    }
+}
+
 @Suite struct FillAndHeight {
     @Test func fillMatchesScreen() {
         let result = Layout.frame(after: .fill, window: window(x: 123, width: 456), screen: screen, stepPercent: 10)

@@ -1,7 +1,7 @@
 import CoreGraphics
 
 public enum WindowAction: CaseIterable, Sendable {
-    case grow, shrink, moveLeft, moveRight, extendLeft, fill, fullHeight, center, extendUp, extendDown
+    case grow, shrink, moveLeft, moveRight, extendLeft, extendRight, fill, fullHeight, center, extendUp, extendDown
 }
 
 public enum Layout {
@@ -25,6 +25,7 @@ public enum Layout {
         case .moveRight: result = moveRight(fitted, in: screen, step: step)
         case .moveLeft: result = moveLeft(fitted, in: screen, step: step)
         case .extendLeft: result = extendLeft(fitted, in: screen, by: step)
+        case .extendRight: result = extendRight(fitted, in: screen, by: step)
         case .fill: result = screen
         case .fullHeight: result = fullHeight(window, in: screen)
         case .center: result = centerColumn(in: screen)
@@ -76,6 +77,11 @@ public enum Layout {
     static func extendLeft(_ window: CGRect, in screen: CGRect, by step: CGFloat) -> CGRect {
         let newLeft = max(window.minX - step, screen.minX)
         return withHorizontal(window, x: newLeft, width: window.maxX - newLeft)
+    }
+
+    static func extendRight(_ window: CGRect, in screen: CGRect, by step: CGFloat) -> CGRect {
+        let newRight = min(window.maxX + step, screen.maxX)
+        return withHorizontal(window, x: window.minX, width: newRight - window.minX)
     }
 
     static func shrink(_ window: CGRect, in screen: CGRect, by step: CGFloat) -> CGRect {

@@ -34,6 +34,7 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
             [kVK_LeftArrow, hyper],
             [kVK_RightArrow, hyper],
             [kVK_LeftArrow, hyper | shiftKey],
+            [kVK_RightArrow, hyper | shiftKey],
             [kVK_ANSI_F, hyper],
             [kVK_ANSI_H, hyper],
             [kVK_ANSI_C, hyper],
@@ -98,6 +99,18 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
         let bound = combos(#"{"bindings": {"moveLeft": ["ctrl+option+cmd+left"]}}"#)
         #expect(bound[.extendLeft] == nil)
         #expect(bound[.moveLeft]?.count == 1)
+    }
+
+    @Test func extendRightIsDistinctFromMoveRight() {
+        let kept = Config.defaults.uniqueBindings().kept
+        #expect(kept.contains { $0.action == .extendRight && $0.combo == KeyCombo(keyCode: kVK_RightArrow, modifiers: hyper | shiftKey) })
+        #expect(kept.contains { $0.action == .moveRight && $0.combo == KeyCombo(keyCode: kVK_RightArrow, modifiers: hyper) })
+    }
+
+    @Test func configWithoutExtendRightLeavesItUnbound() {
+        let bound = combos(#"{"bindings": {"moveRight": ["ctrl+option+cmd+right"]}}"#)
+        #expect(bound[.extendRight] == nil)
+        #expect(bound[.moveRight]?.count == 1)
     }
 
     @Test func missingBindingsKeepsDefaultBindings() throws {

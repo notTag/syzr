@@ -16,6 +16,7 @@ requirement across rebuilds, so the Accessibility grant survives them.
 | `SYZR_SIGN_IDENTITY=-` | Ad-hoc signing (the Accessibility grant resets every build) |
 | `SYZR_SIGN_IDENTITY=<name or hash>` | That identity |
 | `SYZR_VERSION` | `CFBundleShortVersionString` (default `1.0`) |
+| `SYZR_ARCHS` | Space-separated architectures (default: this Mac's; `release.sh` uses `arm64 x86_64`) |
 
 `CFBundleVersion` is the commit count (`git rev-list --count HEAD`).
 
@@ -42,12 +43,12 @@ scripts/release.sh --dry-run 1.1.0   # bundle and check the signature only
 scripts/release.sh 1.1.0
 ```
 
-On a clean tree, `release.sh` bundles with `SYZR_VERSION`, refuses ad-hoc builds, notarizes
-(`notarytool submit --wait`), staples, writes `build/SYZR-<version>.zip` and checks it with
-`spctl`. If notarization is rejected it prints the notary log and exits non-zero.
+On a clean tree at a pushed commit, `release.sh` bundles a universal app with `SYZR_VERSION`,
+refuses ad-hoc builds, notarizes (`notarytool submit --wait`), staples, checks the app with `spctl`
+and writes `build/SYZR-<version>.zip`. If notarization is rejected it prints the notary log and exits non-zero.
 
 It does not publish. It prints the command to run after you check the build:
 
 ```sh
-gh release create v1.1.0 build/SYZR-1.1.0.zip --title "SYZR 1.1.0" --generate-notes
+gh release create v1.1.0 build/SYZR-1.1.0.zip --target <commit> --title "SYZR 1.1.0" --generate-notes
 ```

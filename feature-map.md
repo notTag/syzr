@@ -18,3 +18,8 @@
 - `~/Library/Application Support/SYZR/config.json`, written with defaults on first launch — `Sources/Syzr/ConfigFile.swift`
 - Parse + validate modes and bindings — `Sources/SyzrCore/Config.swift`, `Sources/SyzrCore/KeyCombo.swift`
 - Duplicate combos: first in action order wins — `Sources/SyzrCore/Config.swift`
+
+## Build and release — #5
+- Bundle + Developer ID signing, ad-hoc fallback — `scripts/bundle.sh`
+- Notarized, stapled universal release zip — `scripts/release.sh`
+- Notary setup + release steps — `docs/RELEASING.md`

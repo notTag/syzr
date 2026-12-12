@@ -2,15 +2,23 @@
 set -eu
 
 cd "$(dirname "$0")/.."
-swift build -c release --product Syzr
 
 app="build/SYZR.app"
+architectures="${SYZR_ARCHS:-$(uname -m)}"
 version="${SYZR_VERSION:-1.0}"
-build_number="$(git rev-list --count HEAD)"
+build_number="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
+
+set --
+for architecture in $architectures; do
+  triple="$architecture-apple-macosx13.0"
+  swift build -c release --product Syzr --triple "$triple"
+  binary_directory="$(swift build -c release --triple "$triple" --show-bin-path)"
+  set -- "$@" "$binary_directory/Syzr"
+done
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS"
-cp "$(swift build -c release --show-bin-path)/Syzr" "$app/Contents/MacOS/Syzr"
+lipo -create "$@" -output "$app/Contents/MacOS/Syzr"
 
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -29,12 +37,12 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-first_developer_id() {
+first_developer_id_hash() {
   security find-identity -v -p codesigning \
-    | awk -F'"' '/Developer ID Application/ { print $2; exit }'
+    | awk '/Developer ID Application/ { print $2; exit }'
 }
 
-identity="${SYZR_SIGN_IDENTITY:-$(first_developer_id)}"
+identity="${SYZR_SIGN_IDENTITY:-$(first_developer_id_hash)}"
 
 if [ -z "$identity" ] || [ "$identity" = "-" ]; then
   echo "warning: ad-hoc signing; the Accessibility grant resets on the next build" >&2

@@ -5,6 +5,7 @@
 - Configured mode list with checkmark, persisted in UserDefaults `mode` — `Sources/Syzr/StatusMenu.swift`, `Sources/SyzrCore/ModeList.swift`
 - Grant Accessibility… entry while untrusted — `Sources/Syzr/StatusMenu.swift`
 - Open Config…, Reload Config, "Config error — using …" entry — `Sources/Syzr/StatusMenu.swift`, `Sources/Syzr/main.swift`
+- Launch at Login checkbox, state from `SMAppService.mainApp.status`, hidden outside an app bundle — #2 — `Sources/Syzr/StatusMenu.swift`
 - Quit SYZR — `Sources/Syzr/StatusMenu.swift`
 
 ## Global hotkeys — #1, rebindable #3

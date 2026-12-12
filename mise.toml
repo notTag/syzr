@@ -9,7 +9,7 @@ description = "Run SyzrCoreTests via scripts/test.sh; extra args pass through (m
 run = "scripts/test.sh"
 
 [tasks.bundle]
-description = "Release build → build/SYZR.app, ad-hoc signed (scripts/bundle.sh)"
+description = "Release build → build/SYZR.app, Developer ID signed when available, else ad-hoc (scripts/bundle.sh)"
 run = "scripts/bundle.sh"
 
 [tasks.run]

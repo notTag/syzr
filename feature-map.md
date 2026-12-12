@@ -22,6 +22,11 @@
 - Parse + validate modes and bindings — `Sources/SyzrCore/Config.swift`, `Sources/SyzrCore/KeyCombo.swift`
 - Duplicate combos: first in action order wins — `Sources/SyzrCore/Config.swift`
 
+## Build and release — #5
+- Bundle + Developer ID signing, ad-hoc fallback — `scripts/bundle.sh`
+- Notarized, stapled universal release zip — `scripts/release.sh`
+- Notary setup + release steps — `docs/RELEASING.md`
+
 ## Settings window — #12
 - Settings… (⌘,) opens one window listing every action's shortcuts — `Sources/Syzr/SettingsWindow.swift`, `Sources/Syzr/StatusMenu.swift`
 - Record, add, remove, reset shortcuts; SYZR hotkeys suspended while recording — `Sources/Syzr/SettingsWindow.swift`

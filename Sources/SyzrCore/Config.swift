@@ -37,7 +37,7 @@ public struct Config: Equatable, Sendable {
         "moveRight":  ["ctrl+option+cmd+right"],
         "fill":       ["ctrl+option+cmd+f"],
         "fullHeight": ["ctrl+option+cmd+h"],
-        "extendDown": ["option+cmd+shift+down"]
+        "extendDown": ["ctrl+option+cmd+down"]
       }
     }
 

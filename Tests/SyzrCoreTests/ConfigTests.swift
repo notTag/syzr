@@ -35,7 +35,7 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
             [kVK_RightArrow, hyper],
             [kVK_ANSI_F, hyper],
             [kVK_ANSI_H, hyper],
-            [kVK_DownArrow, optionKey | cmdKey | shiftKey],
+            [kVK_DownArrow, hyper],
         ])
     }
 

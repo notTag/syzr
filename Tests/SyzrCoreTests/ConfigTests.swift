@@ -35,9 +35,39 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
             [kVK_RightArrow, hyper],
             [kVK_ANSI_F, hyper],
             [kVK_ANSI_H, hyper],
+            [kVK_ANSI_C, hyper],
+            [kVK_UpArrow, hyper],
+            [kVK_DownArrow, hyper],
             [kVK_ANSI_RightBracket, hyper],
             [kVK_ANSI_LeftBracket, hyper],
         ])
+    }
+
+    @Test func bindsExtendUpToHyperUp() {
+        #expect(combos(Config.defaultJSON)[.extendUp] == [KeyCombo(keyCode: kVK_UpArrow, modifiers: hyper)])
+    }
+
+    @Test func oldConfigWithoutExtendUpLeavesItUnbound() throws {
+        let json = #"{"bindings": {"fullHeight": ["ctrl+option+cmd+h"]}}"#
+        let bindings = try parse(json).get().bindings
+        #expect(bindings.map(\.action) == [.fullHeight])
+    }
+
+    @Test func customExtendUpReplacesDefault() {
+        let json = #"{"bindings": {"extendUp": ["ctrl+option+shift+up"]}}"#
+        let custom = KeyCombo(keyCode: kVK_UpArrow, modifiers: controlKey | optionKey | shiftKey)
+        #expect(combos(json)[.extendUp] == [custom])
+    }
+
+    @Test func bindsExtendDown() {
+        let actions = Config.defaults.bindings.map(\.action)
+        #expect(actions.contains(.extendDown))
+    }
+
+    @Test func acceptsExtendDownActionName() {
+        let bound = combos(#"{"bindings": {"extendDown": ["ctrl+down"]}}"#)
+        #expect(bound[.extendDown]?.count == 1)
+        #expect(bound.count == 1)
     }
 
     @Test func bindsDisplayMoves() {

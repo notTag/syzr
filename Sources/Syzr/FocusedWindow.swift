@@ -32,12 +32,16 @@ struct FocusedWindow {
     }
 
     func setAccessibilityFrame(_ frame: CGRect) {
-        var origin = frame.origin
+        setAccessibilityOrigin(frame.origin)
         var size = frame.size
-        let position = AXValueCreate(.cgPoint, &origin)!
         let dimensions = AXValueCreate(.cgSize, &size)!
-        AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, position)
         AXUIElementSetAttributeValue(element, kAXSizeAttribute as CFString, dimensions)
+        setAccessibilityOrigin(frame.origin)
+    }
+
+    func setAccessibilityOrigin(_ origin: CGPoint) {
+        var origin = origin
+        let position = AXValueCreate(.cgPoint, &origin)!
         AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, position)
     }
 
@@ -55,40 +59,81 @@ struct FocusedWindow {
 
 enum WindowMover {
     static func perform(_ action: WindowAction, stepPercent: Int) {
-        moveFocusedWindow { frame, screens, screenIndex in
-            let screen = screens[screenIndex].visibleFrame
-            return Layout.frame(after: action, window: frame, screen: screen, stepPercent: stepPercent)
+        guard let placement = WindowPlacement.current() else { return }
+        let screen = placement.visibleFrame
+        let target = Layout.frame(after: action, window: placement.frame, screen: screen, stepPercent: stepPercent)
+        let accessibilityTarget = placement.move(to: target)
+        if action == .center {
+            recenterIfWidthRefused(placement.window, target: accessibilityTarget, screen: screen)
+        }
+        if action == .extendUp {
+            restoreBottomIfHeightRefused(placement.window, target: accessibilityTarget)
         }
     }
 
     static func sendToDisplay(step: Int) {
-        moveFocusedWindow { frame, screens, screenIndex in
-            guard let targetIndex = Displays.neighbor(of: screenIndex, step: step, among: screens.map(\.frame)) else {
-                log.info("Display move skipped: only one display")
-                return nil
-            }
-            let source = screens[screenIndex].visibleFrame
-            let target = screens[targetIndex].visibleFrame
-            return Displays.transfer(frame, from: source, to: target)
+        guard let placement = WindowPlacement.current() else { return }
+        let screens = placement.screens
+        guard let targetIndex = Displays.neighbor(of: placement.screenIndex, step: step, among: screens.map(\.frame)) else {
+            log.info("Display move skipped: only one display")
+            return
         }
+        let targetScreen = screens[targetIndex].visibleFrame
+        let target = Displays.transfer(placement.frame, from: placement.visibleFrame, to: targetScreen)
+        placement.move(to: target)
     }
 
-    private static func moveFocusedWindow(to targetFrame: (CGRect, [NSScreen], Int) -> CGRect?) {
+    private static func restoreBottomIfHeightRefused(_ window: FocusedWindow, target: CGRect) {
+        guard let actualHeight = window.accessibilityFrame?.height, actualHeight != target.height else { return }
+        let top = target.maxY - actualHeight
+        window.setAccessibilityOrigin(CGPoint(x: target.minX, y: top))
+    }
+
+    private static func recenterIfWidthRefused(_ window: FocusedWindow, target: CGRect, screen: CGRect) {
+        guard let actualWidth = window.accessibilityFrame?.width, actualWidth != target.width else { return }
+        let x = Layout.centeredX(width: actualWidth, in: screen)
+        window.setAccessibilityOrigin(CGPoint(x: x, y: target.minY))
+    }
+}
+
+private struct WindowPlacement {
+    let window: FocusedWindow
+    let frame: CGRect
+    let screens: [NSScreen]
+    let screenIndex: Int
+    let primaryHeight: CGFloat
+
+    var visibleFrame: CGRect {
+        screens[screenIndex].visibleFrame
+    }
+
+    static func current() -> WindowPlacement? {
         let screens = NSScreen.screens
         guard let window = FocusedWindow.current(),
               let accessibilityFrame = window.accessibilityFrame,
               let primaryHeight = screens.first?.frame.height
-        else { return }
-        let appKitFrame = Displays.flipped(accessibilityFrame, primaryHeight: primaryHeight)
-        guard let screenIndex = indexOfScreen(holding: appKitFrame, among: screens),
-              let target = targetFrame(appKitFrame, screens, screenIndex)
-        else { return }
-        window.setAccessibilityFrame(Displays.flipped(target, primaryHeight: primaryHeight))
+        else { return nil }
+        let frame = Displays.flipped(accessibilityFrame, primaryHeight: primaryHeight)
+        guard let screenIndex = indexOfScreen(holding: frame, among: screens) else { return nil }
+        return WindowPlacement(
+            window: window,
+            frame: frame,
+            screens: screens,
+            screenIndex: screenIndex,
+            primaryHeight: primaryHeight
+        )
     }
 
-    private static func indexOfScreen(holding appKitFrame: CGRect, among screens: [NSScreen]) -> Int? {
+    @discardableResult
+    func move(to target: CGRect) -> CGRect {
+        let accessibilityTarget = Displays.flipped(target, primaryHeight: primaryHeight)
+        window.setAccessibilityFrame(accessibilityTarget)
+        return accessibilityTarget
+    }
+
+    private static func indexOfScreen(holding frame: CGRect, among screens: [NSScreen]) -> Int? {
         let frames = screens.map(\.frame)
-        if let holdingIndex = Displays.indexOfDisplay(holding: appKitFrame, among: frames) {
+        if let holdingIndex = Displays.indexOfDisplay(holding: frame, among: frames) {
             return holdingIndex
         }
         guard let mainFrame = NSScreen.main?.frame else { return nil }

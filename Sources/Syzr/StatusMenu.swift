@@ -1,5 +1,7 @@
 import AppKit
 import ApplicationServices
+import os
+import ServiceManagement
 import SyzrCore
 
 struct ConfigProblem {
@@ -10,10 +12,13 @@ struct ConfigProblem {
 final class StatusMenu: NSObject, NSMenuDelegate {
     private static let modeKey = "mode"
     private static let accessibilitySettings = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
+    private static let loginItemLog = Logger(subsystem: "com.syzr.app", category: "loginItem")
+    private static let runsAsAppBundle = Bundle.main.bundleURL.pathExtension == "app"
 
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
     private let reloadConfig: () -> Void
+    private let openSettings: () -> Void
 
     private var modes: ModeList
     private(set) var percent: Int {
@@ -27,9 +32,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         didSet { refresh() }
     }
 
-    init(modes: ModeList, reloadConfig: @escaping () -> Void) {
+    init(modes: ModeList, reloadConfig: @escaping () -> Void, openSettings: @escaping () -> Void) {
         self.modes = modes
         self.reloadConfig = reloadConfig
+        self.openSettings = openSettings
         percent = modes.resolve(stored: UserDefaults.standard.integer(forKey: Self.modeKey))
         super.init()
         menu.delegate = self
@@ -65,8 +71,13 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         if let configProblem {
             menuItem(configProblem.title, #selector(openConfig)).toolTip = configProblem.detail
         }
+        menuItem("Settings…", #selector(showSettings)).keyEquivalent = ","
         menuItem("Open Config…", #selector(openConfig))
         menuItem("Reload Config", #selector(reload))
+        if Self.runsAsAppBundle {
+            let launchesAtLogin = SMAppService.mainApp.status == .enabled
+            menuItem("Launch at Login", #selector(toggleLaunchAtLogin)).state = launchesAtLogin ? .on : .off
+        }
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit SYZR", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
@@ -87,11 +98,31 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         NSWorkspace.shared.open(Self.accessibilitySettings)
     }
 
+    @objc private func showSettings() {
+        openSettings()
+    }
+
     @objc private func openConfig() {
         ConfigFile.open()
     }
 
     @objc private func reload() {
         reloadConfig()
+    }
+
+    @objc private func toggleLaunchAtLogin() {
+        let loginItem = SMAppService.mainApp
+        do {
+            switch loginItem.status {
+            case .enabled: try loginItem.unregister()
+            case .requiresApproval: break
+            default: try loginItem.register()
+            }
+        } catch {
+            Self.loginItemLog.error("Launch at Login change failed: \(error.localizedDescription, privacy: .public)")
+        }
+        if loginItem.status == .requiresApproval {
+            SMAppService.openSystemSettingsLoginItems()
+        }
     }
 }

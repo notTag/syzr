@@ -59,9 +59,7 @@ public enum Displays {
 
     static func fit(_ window: CGRect, in screen: CGRect) -> CGRect {
         let horizontallyFitted = Layout.fitHorizontally(window, in: screen)
-        let height = min(window.height, screen.height)
-        let y = min(max(window.minY, screen.minY), screen.maxY - height)
-        return CGRect(x: horizontallyFitted.minX, y: y, width: horizontallyFitted.width, height: height)
+        return Layout.fitVertically(horizontallyFitted, in: screen)
     }
 
     static func overlapArea(_ first: CGRect, _ second: CGRect) -> CGFloat {

@@ -21,6 +21,11 @@ enum ConfigFile {
         }
     }
 
+    static func save(_ config: Config) throws {
+        let target = url.resolvingSymlinksInPath()
+        try config.serialized().write(to: target, options: .atomic)
+    }
+
     static func load() -> Result<Config, ConfigError> {
         guard let data = FileManager.default.contents(atPath: url.path) else {
             return .failure(ConfigError("could not read \(url.path)"))

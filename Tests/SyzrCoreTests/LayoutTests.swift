@@ -203,3 +203,115 @@ func horizontal(
         #expect(horizontal(.grow, x: 200, width: 200, stepPercent: 1, on: CGRect(x: 0, y: 0, width: 500, height: 800)) == [198, 205])
     }
 }
+
+@Suite struct Center {
+    func centered(on display: CGRect) -> CGRect {
+        let start = CGRect(x: display.minX + 10, y: display.minY + 10, width: 300, height: 200)
+        return Layout.frame(after: .center, window: start, screen: display, stepPercent: 25)
+    }
+
+    @Test func primaryScreen() {
+        let primary = CGRect(x: 0, y: 25, width: 1440, height: 875)
+        #expect(centered(on: primary) == CGRect(x: 346, y: 25, width: 749, height: 875))
+    }
+
+    @Test func offsetSecondaryScreen() {
+        let secondary = CGRect(x: 1440, y: 0, width: 2560, height: 1415)
+        #expect(centered(on: secondary) == CGRect(x: 2055, y: 0, width: 1331, height: 1415))
+    }
+
+    @Test func ignoresStartingWindowAndStep() {
+        let wideWindow = CGRect(x: 900, y: 300, width: 900, height: 100)
+        let result = Layout.frame(after: .center, window: wideWindow, screen: screen, stepPercent: 1)
+        #expect(result == centered(on: screen))
+    }
+
+    @Test func refusedWidthStaysCenteredAndOnScreen() {
+        let laptop = CGRect(x: 0, y: 25, width: 1280, height: 775)
+        #expect(Layout.centeredX(width: 1000, in: laptop) == 140)
+        #expect(Layout.centeredX(width: 230, in: laptop) == 525)
+        #expect(Layout.centeredX(width: 1500, in: laptop) == 0)
+    }
+}
+
+func extendUp(y: CGFloat, height: CGFloat, on display: CGRect = screen) -> [CGFloat] {
+    let start = CGRect(x: display.minX + 300, y: display.minY + y, width: 400, height: height)
+    let result = Layout.frame(after: .extendUp, window: start, screen: display, stepPercent: 10)
+    #expect(result.minX == start.minX && result.width == start.width)
+    return [result.minY - display.minY, result.height]
+}
+
+@Suite struct ExtendUp {
+    @Test func growsTopByHeightStep() {
+        #expect(extendUp(y: 100, height: 400) == [100, 480])
+    }
+
+    @Test func clampsAtScreenTop() {
+        #expect(extendUp(y: 100, height: 650) == [100, 700])
+    }
+
+    @Test func alreadyAtTopIsUnchanged() {
+        #expect(extendUp(y: 400, height: 400) == [400, 400])
+    }
+
+    @Test func tallerThanScreenFitsToScreen() {
+        #expect(extendUp(y: 100, height: 900) == [0, 800])
+    }
+
+    @Test func partlyBelowScreenMovesUpThenExtends() {
+        #expect(extendUp(y: -50, height: 400) == [0, 480])
+    }
+
+    @Test func usesSecondaryDisplayBounds() {
+        let secondary = CGRect(x: 1000, y: -300, width: 1000, height: 800)
+        #expect(extendUp(y: 100, height: 400, on: secondary) == [100, 480])
+        #expect(extendUp(y: 100, height: 650, on: secondary) == [100, 700])
+    }
+}
+
+@Suite struct ExtendDown {
+    let display = CGRect(x: 80, y: 25, width: 1360, height: 850)
+
+    func extendDown(_ start: CGRect, stepPercent: Int = 10, on screen: CGRect) -> CGRect {
+        Layout.frame(after: .extendDown, window: start, screen: screen, stepPercent: stepPercent)
+    }
+
+    @Test func fullStepKeepsTopEdge() {
+        let start = CGRect(x: 123, y: 400, width: 456, height: 300)
+        #expect(extendDown(start, on: screen) == CGRect(x: 123, y: 320, width: 456, height: 380))
+    }
+
+    @Test func stepUsesModePercentOfHeight() {
+        let start = CGRect(x: 123, y: 400, width: 456, height: 300)
+        #expect(extendDown(start, stepPercent: 25, on: screen) == CGRect(x: 123, y: 200, width: 456, height: 500))
+    }
+
+    @Test func partialStepClampsToBottom() {
+        let start = CGRect(x: 123, y: 50, width: 456, height: 300)
+        #expect(extendDown(start, on: screen) == CGRect(x: 123, y: 0, width: 456, height: 350))
+    }
+
+    @Test func atBottomIsUnchanged() {
+        let start = CGRect(x: 123, y: 26, width: 456, height: 300)
+        #expect(extendDown(start, on: display) == start)
+    }
+
+    @Test func tallerThanScreenFitsToScreen() {
+        let start = CGRect(x: 123, y: -100, width: 456, height: 2000)
+        #expect(extendDown(start, on: display) == CGRect(x: 123, y: 25, width: 456, height: 850))
+    }
+
+    @Test func offsetDisplayClampsToItsBottom() {
+        let start = CGRect(x: 200, y: 600, width: 500, height: 200)
+        #expect(extendDown(start, on: display) == CGRect(x: 200, y: 515, width: 500, height: 285))
+        let nearBottom = CGRect(x: 200, y: 60, width: 500, height: 200)
+        #expect(extendDown(nearBottom, on: display) == CGRect(x: 200, y: 25, width: 500, height: 235))
+    }
+
+    @Test func offScreenHorizontallyLeavesXAndWidth() {
+        let start = CGRect(x: -300, y: 400, width: 3000, height: 300)
+        let result = extendDown(start, on: display)
+        #expect(result.minX == -300)
+        #expect(result.width == 3000)
+    }
+}

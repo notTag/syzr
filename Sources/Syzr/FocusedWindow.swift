@@ -58,6 +58,8 @@ struct FocusedWindow {
 }
 
 enum WindowMover {
+    private static let displayChangeSettleTime: TimeInterval = 0.1
+
     static func perform(_ action: WindowAction, stepPercent: Int) {
         guard let placement = WindowPlacement.current() else { return }
         let screen = placement.visibleFrame
@@ -80,7 +82,17 @@ enum WindowMover {
         }
         let targetScreen = screens[targetIndex].visibleFrame
         let target = Displays.transfer(placement.frame, from: placement.visibleFrame, to: targetScreen)
-        placement.move(to: target)
+        let accessibilityTarget = placement.move(to: target)
+        resizeIfClampedToPreviousDisplay(placement.window, target: accessibilityTarget)
+    }
+
+    private static func resizeIfClampedToPreviousDisplay(_ window: FocusedWindow, target: CGRect) {
+        guard let clampedFrame = window.accessibilityFrame, clampedFrame.size != target.size else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + displayChangeSettleTime) {
+            let isUntouchedSinceMove = window.accessibilityFrame == clampedFrame
+            guard isUntouchedSinceMove else { return }
+            window.setAccessibilityFrame(target)
+        }
     }
 
     private static func restoreBottomIfHeightRefused(_ window: FocusedWindow, target: CGRect) {
@@ -124,7 +136,6 @@ private struct WindowPlacement {
         )
     }
 
-    @discardableResult
     func move(to target: CGRect) -> CGRect {
         let accessibilityTarget = Displays.flipped(target, primaryHeight: primaryHeight)
         window.setAccessibilityFrame(accessibilityTarget)

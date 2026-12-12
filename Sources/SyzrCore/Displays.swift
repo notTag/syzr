@@ -34,13 +34,14 @@ public enum Displays {
     }
 
     public static func transfer(_ window: CGRect, from source: CGRect, to target: CGRect) -> CGRect {
-        let normalized = fit(window, in: source)
+        let normalized = snappedToJustifiedEdges(fit(window, in: source), in: source)
         let fractionX = (normalized.minX - source.minX) / source.width
         let fractionY = (normalized.minY - source.minY) / source.height
         let fractionWidth = normalized.width / source.width
         let fractionHeight = normalized.height / source.height
         let scaledWidth = fractionWidth * target.width
-        let flooredWidth = min(max(scaledWidth, Layout.minWidth), target.width)
+        let minimumWidth = min(normalized.width, Layout.minWidth)
+        let flooredWidth = min(max(scaledWidth, minimumWidth), target.width)
         let scaled = CGRect(
             x: target.minX + fractionX * target.width,
             y: target.minY + fractionY * target.height,
@@ -48,6 +49,12 @@ public enum Displays {
             height: fractionHeight * target.height
         )
         return Layout.rounded(fit(scaled, in: target))
+    }
+
+    static func snappedToJustifiedEdges(_ window: CGRect, in screen: CGRect) -> CGRect {
+        let left = Layout.isLeftJustified(window, in: screen) ? screen.minX : window.minX
+        let right = Layout.isRightJustified(window, in: screen) ? screen.maxX : window.maxX
+        return CGRect(x: left, y: window.minY, width: right - left, height: window.height)
     }
 
     static func fit(_ window: CGRect, in screen: CGRect) -> CGRect {

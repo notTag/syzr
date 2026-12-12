@@ -156,6 +156,21 @@ import Testing
         #expect(moved.maxX <= narrowTarget.maxX)
     }
 
+    @Test func edgeGapWithinToleranceStaysJustified() {
+        let nearLeft = CGRect(x: 2, y: 0, width: 600, height: 400)
+        let nearRight = CGRect(x: 838, y: 0, width: 600, height: 400)
+        let nearlyFilled = CGRect(x: 2, y: 0, width: 1436, height: 875)
+        #expect(Displays.transfer(nearLeft, from: laptop, to: monitor).minX == monitor.minX)
+        #expect(Displays.transfer(nearRight, from: laptop, to: monitor).maxX == monitor.maxX)
+        #expect(Displays.transfer(nearlyFilled, from: laptop, to: monitor) == monitor)
+    }
+
+    @Test func windowBelowMinimumWidthIsNotWidened() {
+        let twin = CGRect(x: 1440, y: 0, width: 1440, height: 875)
+        let palette = CGRect(x: 100, y: 50, width: 150, height: 300)
+        #expect(Displays.transfer(palette, from: laptop, to: twin) == CGRect(x: 1540, y: 50, width: 150, height: 300))
+    }
+
     @Test func windowLargerThanSourceIsNormalizedFirst() {
         let oversized = CGRect(x: -100, y: -50, width: 2000, height: 1000)
         #expect(Displays.transfer(oversized, from: laptop, to: monitor) == monitor)

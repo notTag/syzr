@@ -33,11 +33,14 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
             [kVK_ANSI_Minus, hyper],
             [kVK_LeftArrow, hyper],
             [kVK_RightArrow, hyper],
+            [kVK_LeftArrow, hyper | shiftKey],
             [kVK_ANSI_F, hyper],
             [kVK_ANSI_H, hyper],
             [kVK_ANSI_C, hyper],
             [kVK_UpArrow, hyper],
             [kVK_DownArrow, hyper],
+            [kVK_ANSI_RightBracket, hyper],
+            [kVK_ANSI_LeftBracket, hyper],
         ])
     }
 
@@ -59,13 +62,18 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
 
     @Test func bindsExtendDown() {
         let actions = Config.defaults.bindings.map(\.action)
-        #expect(actions.last == .extendDown)
+        #expect(actions.contains(.extendDown))
     }
 
     @Test func acceptsExtendDownActionName() {
         let bound = combos(#"{"bindings": {"extendDown": ["ctrl+down"]}}"#)
         #expect(bound[.extendDown]?.count == 1)
         #expect(bound.count == 1)
+    }
+
+    @Test func bindsDisplayMoves() {
+        let actions = Config.defaults.bindings.map(\.action)
+        #expect(actions.suffix(2) == [.displayNext, .displayPrevious])
     }
 
     @Test func emptyObjectUsesDefaults() throws {
@@ -76,6 +84,18 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
         let config = try parse(#"{"bindings": {}}"#).get()
         #expect(config.modes == Config.defaults.modes)
         #expect(config.bindings.isEmpty)
+    }
+
+    @Test func extendLeftIsDistinctFromMoveLeft() {
+        let kept = Config.defaults.uniqueBindings().kept
+        #expect(kept.contains { $0.action == .extendLeft && $0.combo == KeyCombo(keyCode: kVK_LeftArrow, modifiers: hyper | shiftKey) })
+        #expect(kept.contains { $0.action == .moveLeft && $0.combo == KeyCombo(keyCode: kVK_LeftArrow, modifiers: hyper) })
+    }
+
+    @Test func configWithoutExtendLeftLeavesItUnbound() {
+        let bound = combos(#"{"bindings": {"moveLeft": ["ctrl+option+cmd+left"]}}"#)
+        #expect(bound[.extendLeft] == nil)
+        #expect(bound[.moveLeft]?.count == 1)
     }
 
     @Test func missingBindingsKeepsDefaultBindings() throws {

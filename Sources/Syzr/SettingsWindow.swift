@@ -11,11 +11,12 @@ final class SettingsModel: ObservableObject {
 
     @Published var config = Config.defaults
     @Published var problem: ConfigProblem?
+    @Published private(set) var saveError: String?
     @Published var unregisteredCombos: Set<KeyCombo> = []
     @Published private(set) var recordingSlot: Slot?
     @Published private(set) var recordingProblem: String?
 
-    var save: (Config) -> Void = { _ in }
+    var save: (Config) throws -> Void = { _ in }
     var reload: () -> Void = {}
     var setHotKeysSuspended: (Bool) -> Void = { _ in }
 
@@ -59,14 +60,16 @@ final class SettingsModel: ObservableObject {
     }
 
     func remove(_ slot: Slot) {
-        guard let index = slot.index else { return }
-        var combos = config.combos(for: slot.action)
-        combos.remove(at: index)
-        setCombos(combos, for: slot.action)
+        guard let removedCombo = combo(in: slot) else { return }
+        updateCombos(for: slot.action) { combos in
+            if let index = combos.firstIndex(of: removedCombo) {
+                combos.remove(at: index)
+            }
+        }
     }
 
     func setCombos(_ combos: [KeyCombo], for action: HotKeyAction) {
-        applyToLatestConfig { $0.replacingCombos(combos, for: action) }
+        updateCombos(for: action) { $0 = combos }
     }
 
     func resetAll() {
@@ -76,17 +79,35 @@ final class SettingsModel: ObservableObject {
     private func applyToLatestConfig(_ edit: (Config) -> Config) {
         reload()
         guard !isReadOnly else { return }
-        save(edit(config))
+        do {
+            try save(edit(config))
+            saveError = nil
+        } catch {
+            saveError = "Couldn't save config.json: \(error.localizedDescription)"
+        }
+    }
+
+    private func updateCombos(for action: HotKeyAction, _ update: (inout [KeyCombo]) -> Void) {
+        applyToLatestConfig { latest in
+            var combos = latest.combos(for: action)
+            update(&combos)
+            return latest.replacingCombos(combos, for: action)
+        }
+    }
+
+    private func combo(in slot: Slot) -> KeyCombo? {
+        slot.index.map { config.combos(for: slot.action)[$0] }
     }
 
     private func place(_ combo: KeyCombo, in slot: Slot) {
-        var combos = config.combos(for: slot.action)
-        if let index = slot.index {
-            combos[index] = combo
-        } else {
-            combos.append(combo)
+        let replacedCombo = self.combo(in: slot)
+        updateCombos(for: slot.action) { combos in
+            if let replacedCombo, let index = combos.firstIndex(of: replacedCombo) {
+                combos[index] = combo
+            } else {
+                combos.append(combo)
+            }
         }
-        setCombos(combos, for: slot.action)
     }
 }
 
@@ -128,6 +149,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         model.stopRecording()
+        NSApp.hide(nil)
     }
 
     private func intercept(_ event: NSEvent) -> NSEvent? {
@@ -161,6 +183,9 @@ private struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Keyboard Shortcuts").font(.headline)
                     Text("Changes apply immediately and are saved to config.json.").foregroundStyle(.secondary)
+                    if let saveError = model.saveError {
+                        Text(saveError).foregroundStyle(.red)
+                    }
                 }
                 ScrollView {
                     VStack(spacing: 0) {

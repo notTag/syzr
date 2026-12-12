@@ -21,14 +21,9 @@ enum ConfigFile {
         }
     }
 
-    static func save(_ config: Config) {
+    static func save(_ config: Config) throws {
         let target = url.resolvingSymlinksInPath()
-        do {
-            try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try config.serialized().write(to: target, options: .atomic)
-        } catch {
-            log.error("Could not save config: \(error.localizedDescription, privacy: .public)")
-        }
+        try config.serialized().write(to: target, options: .atomic)
     }
 
     static func load() -> Result<Config, ConfigError> {

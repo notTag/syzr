@@ -33,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func connectSettings() {
         settings.save = { [unowned self] config in
-            ConfigFile.save(config)
+            try ConfigFile.save(config)
             reloadConfig()
         }
         settings.reload = { [unowned self] in reloadConfig() }

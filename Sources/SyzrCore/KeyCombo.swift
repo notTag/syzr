@@ -15,7 +15,8 @@ public struct KeyCombo: Hashable, Sendable {
         if tokens.contains("") {
             throw ConfigError("empty token in \"\(text)\"")
         }
-        let keyName = tokens[tokens.count - 1]
+        let typedKeyName = tokens[tokens.count - 1]
+        let keyName = keyAliases[typedKeyName] ?? typedKeyName
         guard let keyCode = keyCodes[keyName] else {
             throw ConfigError("unknown key \"\(keyName)\"")
         }
@@ -39,6 +40,8 @@ public struct KeyCombo: Hashable, Sendable {
         "cmd": cmdKey, "command": cmdKey,
         "shift": shiftKey,
     ]
+
+    private static let keyAliases = ["enter": "return"]
 
     static let keyCodes: [String: Int] = {
         let letters = [

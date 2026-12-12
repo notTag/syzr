@@ -1,7 +1,7 @@
 import CoreGraphics
 
 public enum WindowAction: CaseIterable, Sendable {
-    case grow, shrink, moveLeft, moveRight, fill, fullHeight, center, extendUp
+    case grow, shrink, moveLeft, moveRight, fill, fullHeight, center, extendUp, extendDown
 }
 
 public enum Layout {
@@ -28,6 +28,7 @@ public enum Layout {
         case .fullHeight: result = fullHeight(window, in: screen)
         case .center: result = centerColumn(in: screen)
         case .extendUp: result = extendUp(window, in: screen, by: verticalStep)
+        case .extendDown: result = extendDown(window, in: screen, by: verticalStep)
         }
         return rounded(result)
     }
@@ -44,6 +45,10 @@ public enum Layout {
         let maxOriginY = screen.maxY - height
         let y = min(max(window.minY, screen.minY), maxOriginY)
         return CGRect(x: window.minX, y: y, width: window.width, height: height)
+    }
+
+    static func isBottomJustified(_ window: CGRect, in screen: CGRect) -> Bool {
+        window.minY - screen.minY <= justifiedTolerance
     }
 
     static func isLeftJustified(_ window: CGRect, in screen: CGRect) -> Bool {
@@ -119,6 +124,13 @@ public enum Layout {
         let fitted = fitVertically(window, in: screen)
         let top = min(fitted.maxY + step, screen.maxY)
         return CGRect(x: fitted.minX, y: fitted.minY, width: fitted.width, height: top - fitted.minY)
+    }
+
+    static func extendDown(_ window: CGRect, in screen: CGRect, by step: CGFloat) -> CGRect {
+        let fitted = fitVertically(window, in: screen)
+        if isBottomJustified(fitted, in: screen) { return fitted }
+        let bottom = max(fitted.minY - step, screen.minY)
+        return CGRect(x: fitted.minX, y: bottom, width: fitted.width, height: fitted.maxY - bottom)
     }
 
     static func shrunkWidth(_ width: CGFloat, by step: CGFloat) -> CGFloat {

@@ -86,16 +86,18 @@ enum WindowMover {
         let targetScreen = screens[targetIndex].visibleFrame
         let target = Displays.transfer(placement.frame, from: placement.visibleFrame, to: targetScreen)
         let accessibilityTarget = placement.move(to: target)
-        resizeIfClampedToPreviousDisplay(placement.window, target: accessibilityTarget)
+        DispatchQueue.main.asyncAfter(deadline: .now() + displayChangeSettleTime) {
+            finishDisplayMove(of: placement, target: accessibilityTarget, screen: targetScreen)
+        }
     }
 
-    private static func resizeIfClampedToPreviousDisplay(_ window: FocusedWindow, target: CGRect) {
-        guard let clampedFrame = window.accessibilityFrame, clampedFrame.size != target.size else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + displayChangeSettleTime) {
-            let isUntouchedSinceMove = window.accessibilityFrame == clampedFrame
-            guard isUntouchedSinceMove else { return }
-            window.setAccessibilityFrame(target)
-        }
+    private static func finishDisplayMove(of placement: WindowPlacement, target: CGRect, screen: CGRect) {
+        guard let settledFrame = placement.window.accessibilityFrame,
+              settledFrame.origin == target.origin,
+              settledFrame.size != target.size
+        else { return }
+        placement.window.setAccessibilityFrame(target)
+        placement.slideInside(screen)
     }
 
     private static func restoreBottomIfHeightRefused(_ window: FocusedWindow, target: CGRect) {
@@ -149,6 +151,15 @@ private struct WindowPlacement {
         let accessibilityTarget = Displays.flipped(target, primaryHeight: primaryHeight)
         window.setAccessibilityFrame(accessibilityTarget)
         return accessibilityTarget
+    }
+
+    func slideInside(_ screen: CGRect) {
+        guard let accessibilityFrame = window.accessibilityFrame else { return }
+        let actualFrame = Displays.flipped(accessibilityFrame, primaryHeight: primaryHeight)
+        let fittedFrame = Displays.fit(actualFrame, in: screen)
+        let fittedOrigin = Displays.flipped(fittedFrame, primaryHeight: primaryHeight).origin
+        guard fittedOrigin != accessibilityFrame.origin else { return }
+        window.setAccessibilityOrigin(fittedOrigin)
     }
 
     private static func indexOfScreen(holding frame: CGRect, among screens: [NSScreen]) -> Int? {

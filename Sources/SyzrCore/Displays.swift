@@ -57,7 +57,7 @@ public enum Displays {
         return CGRect(x: left, y: window.minY, width: right - left, height: window.height)
     }
 
-    static func fit(_ window: CGRect, in screen: CGRect) -> CGRect {
+    public static func fit(_ window: CGRect, in screen: CGRect) -> CGRect {
         let horizontallyFitted = Layout.fitHorizontally(window, in: screen)
         return Layout.fitVertically(horizontallyFitted, in: screen)
     }

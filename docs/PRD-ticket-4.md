@@ -77,10 +77,10 @@ Results that fall out of this, and that tests should pin:
 ### 5.4 Writing the frame
 - Use the existing `FocusedWindow.setAccessibilityFrame` (position, size, position). The
   second position write matters here: apps clamp size against the old display.
-- Apps that enforce min/max sizes may not take the exact frame.
-- macOS limits the size to the old display until the app notices the new one. If the size read
-  back differs from the target, write the frame once more after 100 ms, unless the window
-  changed in between.
+- macOS limits the size to the old display until the app notices the new one. 100 ms after the
+  move, if the window is still at the target origin with another size, write the frame again.
+- Apps that enforce min/max sizes may not take the exact frame. Slide the window inside the
+  target display after that second write.
 
 ### 5.5 No-ops (log only, `os.Logger` category `window`, like v1)
 - Only one display.

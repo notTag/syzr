@@ -76,12 +76,21 @@ enum WindowMover {
         if action == .extendUp {
             restoreBottomIfHeightRefused(window, target: accessibilityTarget)
         }
+        if action == .extendLeft {
+            restoreRightEdgeIfWidthRefused(window, target: accessibilityTarget)
+        }
     }
 
     private static func restoreBottomIfHeightRefused(_ window: FocusedWindow, target: CGRect) {
         guard let actualHeight = window.accessibilityFrame?.height, actualHeight != target.height else { return }
         let top = target.maxY - actualHeight
         window.setAccessibilityOrigin(CGPoint(x: target.minX, y: top))
+    }
+
+    private static func restoreRightEdgeIfWidthRefused(_ window: FocusedWindow, target: CGRect) {
+        guard let actualWidth = window.accessibilityFrame?.width, actualWidth != target.width else { return }
+        let left = target.maxX - actualWidth
+        window.setAccessibilityOrigin(CGPoint(x: left, y: target.minY))
     }
 
     private static func recenterIfWidthRefused(_ window: FocusedWindow, target: CGRect, screen: CGRect) {

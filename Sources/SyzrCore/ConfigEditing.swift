@@ -1,0 +1,87 @@
+import Foundation
+
+extension HotKeyAction {
+    public var label: String {
+        let spacedWords = rawValue.reduce(into: "") { text, character in
+            text += character.isUppercase ? " " + character.lowercased() : String(character)
+        }
+        return spacedWords.prefix(1).uppercased() + spacedWords.dropFirst()
+    }
+}
+
+extension Binding {
+    public init(action: HotKeyAction, combo: KeyCombo) {
+        self.init(action: action, combo: combo, source: combo.canonicalText)
+    }
+}
+
+extension Config {
+    private static let notActiveNote = "Not active: duplicate"
+
+    init(modes: ModeList, bindings: [Binding]) {
+        self.modes = modes
+        self.bindings = bindings
+    }
+
+    public static func defaultCombos(for action: HotKeyAction) -> [KeyCombo] {
+        defaults.combos(for: action)
+    }
+
+    public func combos(for action: HotKeyAction) -> [KeyCombo] {
+        bindings(for: action).map(\.combo)
+    }
+
+    public func replacingCombos(_ newCombos: [KeyCombo], for action: HotKeyAction) -> Config {
+        let previous = bindings(for: action)
+        let replacement = newCombos.map { combo in
+            previous.first { $0.combo == combo } ?? Binding(action: action, combo: combo)
+        }
+        let reordered = HotKeyAction.allCases.flatMap { candidate in
+            candidate == action ? replacement : bindings(for: candidate)
+        }
+        return Config(modes: modes, bindings: reordered)
+    }
+
+    public func resettingBindings() -> Config {
+        Config(modes: modes, bindings: Self.defaults.bindings)
+    }
+
+    public func duplicateNote(forBindingAt index: Int) -> String? {
+        let combo = bindings[index].combo
+        let sharingIndices = bindings.indices.filter { bindings[$0].combo == combo }
+        guard sharingIndices.count > 1 else { return nil }
+        guard sharingIndices.first == index else { return Self.notActiveNote }
+        let otherLabels = sharingIndices.dropFirst().map { bindings[$0].action.label }
+        return "Also used by " + otherLabels.joined(separator: ", ")
+    }
+
+    public func serialized() -> Data {
+        let modesLine = "  \"modes\": [" + modes.percents.map(String.init).joined(separator: ", ") + "],"
+        let lines = ["{", modesLine, bindingsBlock(), "}", ""]
+        return Data(lines.joined(separator: "\n").utf8)
+    }
+
+    private func bindingsBlock() -> String {
+        let boundActions = HotKeyAction.allCases.filter { !bindings(for: $0).isEmpty }
+        guard !boundActions.isEmpty else { return "  \"bindings\": {}" }
+        let longestName = boundActions.map(\.rawValue.count).max() ?? 0
+        let alignedKeyWidth = longestName + 4
+        let actionLines = boundActions.map { action in
+            let key = "\"\(action.rawValue)\":".padding(toLength: alignedKeyWidth, withPad: " ", startingAt: 0)
+            let sources = bindings(for: action).map { Self.jsonString($0.source) }
+            return "    " + key + "[" + sources.joined(separator: ", ") + "]"
+        }
+        return "  \"bindings\": {\n" + actionLines.joined(separator: ",\n") + "\n  }"
+    }
+
+    private func bindings(for action: HotKeyAction) -> [Binding] {
+        bindings.filter { $0.action == action }
+    }
+
+    private static func jsonString(_ text: String) -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .withoutEscapingSlashes
+        let encoded = try! encoder.encode(text)
+        return String(decoding: encoded, as: UTF8.self)
+    }
+}

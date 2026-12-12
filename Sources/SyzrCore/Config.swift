@@ -1,7 +1,7 @@
 import Foundation
 
 public enum HotKeyAction: String, CaseIterable, Sendable {
-    case cycleMode, grow, shrink, moveLeft, moveRight, extendLeft, fill, fullHeight
+    case cycleMode, grow, shrink, moveLeft, moveRight, extendLeft, fill, fullHeight, center, extendUp, extendDown
 }
 
 public struct ConfigError: Error, Equatable, Sendable {
@@ -37,7 +37,10 @@ public struct Config: Equatable, Sendable {
         "moveRight":  ["ctrl+option+cmd+right"],
         "extendLeft": ["ctrl+option+cmd+shift+left"],
         "fill":       ["ctrl+option+cmd+f"],
-        "fullHeight": ["ctrl+option+cmd+h"]
+        "fullHeight": ["ctrl+option+cmd+h"],
+        "center":     ["ctrl+option+cmd+c"],
+        "extendUp":   ["ctrl+option+cmd+up"],
+        "extendDown": ["ctrl+option+cmd+down"]
       }
     }
 

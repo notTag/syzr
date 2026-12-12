@@ -1,12 +1,13 @@
 import CoreGraphics
 
 public enum WindowAction: CaseIterable, Sendable {
-    case grow, shrink, moveLeft, moveRight, extendLeft, fill, fullHeight
+    case grow, shrink, moveLeft, moveRight, extendLeft, fill, fullHeight, center, extendUp, extendDown
 }
 
 public enum Layout {
     public static let minWidth: CGFloat = 200
     public static let justifiedTolerance: CGFloat = 2
+    public static let centerWidthFraction: CGFloat = 0.52
 
     public static func frame(
         after action: WindowAction,
@@ -16,6 +17,7 @@ public enum Layout {
     ) -> CGRect {
         let fitted = fitHorizontally(window, in: screen)
         let step = (screen.width * CGFloat(stepPercent) / 100).rounded()
+        let verticalStep = (screen.height * CGFloat(stepPercent) / 100).rounded()
         let result: CGRect
         switch action {
         case .grow: result = grow(fitted, in: screen, by: step)
@@ -25,6 +27,9 @@ public enum Layout {
         case .extendLeft: result = extendLeft(fitted, in: screen, by: step)
         case .fill: result = screen
         case .fullHeight: result = fullHeight(window, in: screen)
+        case .center: result = centerColumn(in: screen)
+        case .extendUp: result = extendUp(window, in: screen, by: verticalStep)
+        case .extendDown: result = extendDown(window, in: screen, by: verticalStep)
         }
         return rounded(result)
     }
@@ -34,6 +39,17 @@ public enum Layout {
         let maxOriginX = screen.maxX - width
         let x = min(max(window.minX, screen.minX), maxOriginX)
         return CGRect(x: x, y: window.minY, width: width, height: window.height)
+    }
+
+    static func fitVertically(_ window: CGRect, in screen: CGRect) -> CGRect {
+        let height = min(window.height, screen.height)
+        let maxOriginY = screen.maxY - height
+        let y = min(max(window.minY, screen.minY), maxOriginY)
+        return CGRect(x: window.minX, y: y, width: window.width, height: height)
+    }
+
+    static func isBottomJustified(_ window: CGRect, in screen: CGRect) -> Bool {
+        window.minY - screen.minY <= justifiedTolerance
     }
 
     static func isLeftJustified(_ window: CGRect, in screen: CGRect) -> Bool {
@@ -97,6 +113,30 @@ public enum Layout {
 
     static func fullHeight(_ window: CGRect, in screen: CGRect) -> CGRect {
         CGRect(x: window.minX, y: screen.minY, width: window.width, height: screen.height)
+    }
+
+    static func centerColumn(in screen: CGRect) -> CGRect {
+        let width = (screen.width * centerWidthFraction).rounded()
+        let x = centeredX(width: width, in: screen)
+        return CGRect(x: x, y: screen.minY, width: width, height: screen.height)
+    }
+
+    public static func centeredX(width: CGFloat, in screen: CGRect) -> CGFloat {
+        let x = screen.midX - width / 2
+        return max(x, screen.minX).rounded()
+    }
+
+    static func extendUp(_ window: CGRect, in screen: CGRect, by step: CGFloat) -> CGRect {
+        let fitted = fitVertically(window, in: screen)
+        let top = min(fitted.maxY + step, screen.maxY)
+        return CGRect(x: fitted.minX, y: fitted.minY, width: fitted.width, height: top - fitted.minY)
+    }
+
+    static func extendDown(_ window: CGRect, in screen: CGRect, by step: CGFloat) -> CGRect {
+        let fitted = fitVertically(window, in: screen)
+        if isBottomJustified(fitted, in: screen) { return fitted }
+        let bottom = max(fitted.minY - step, screen.minY)
+        return CGRect(x: fitted.minX, y: bottom, width: fitted.width, height: fitted.maxY - bottom)
     }
 
     static func shrunkWidth(_ width: CGFloat, by step: CGFloat) -> CGFloat {

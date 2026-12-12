@@ -31,21 +31,27 @@ struct FocusedWindow {
         return CGRect(origin: origin, size: size)
     }
 
-    func setAccessibilityFrame(_ frame: CGRect) {
+    @discardableResult
+    func setAccessibilityFrame(_ frame: CGRect) -> Bool {
         setAccessibilityOrigin(frame.origin)
         var size = frame.size
         let dimensions = AXValueCreate(.cgSize, &size)!
         AXUIElementSetAttributeValue(element, kAXSizeAttribute as CFString, dimensions)
-        setAccessibilityOrigin(frame.origin)
+        return setAccessibilityOrigin(frame.origin)
     }
 
-    func setAccessibilityOrigin(_ origin: CGPoint) {
+    @discardableResult
+    func setAccessibilityOrigin(_ origin: CGPoint) -> Bool {
         var origin = origin
         let position = AXValueCreate(.cgPoint, &origin)!
-        AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, position)
+        let status = AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, position)
+        return status == .success
     }
 
     var isGone: Bool {
+        var processIdentifier: pid_t = 0
+        AXUIElementGetPid(element, &processIdentifier)
+        guard NSRunningApplication(processIdentifier: processIdentifier) != nil else { return true }
         var role: CFTypeRef?
         let status = AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &role)
         return status == .invalidUIElement
@@ -71,7 +77,7 @@ enum WindowMover {
               let accessibilityFrame = window.accessibilityFrame,
               let primaryHeight = NSScreen.screens.first?.frame.height
         else { return }
-        pruneClosedWindows()
+        defer { pruneClosedWindows() }
         originalFrames.saveIfAbsent(accessibilityFrame, for: window.element)
         let appKitFrame = Displays.flipped(accessibilityFrame, primaryHeight: primaryHeight)
         guard let screen = screen(holding: appKitFrame) else { return }
@@ -111,23 +117,29 @@ enum WindowMover {
         guard let window = FocusedWindow.current(),
               let primaryHeight = NSScreen.screens.first?.frame.height
         else { return }
-        pruneClosedWindows()
+        defer { pruneClosedWindows() }
         guard let savedFrame = originalFrames.take(for: window.element) else {
             log.info("Restore skipped: no original frame saved for focused window")
             return
         }
+        let destination = reachableFrame(for: savedFrame, of: window, primaryHeight: primaryHeight)
+        let restored = window.setAccessibilityFrame(destination)
+        if !restored {
+            log.info("Restore failed: keeping the original frame for another try")
+            originalFrames.saveIfAbsent(savedFrame, for: window.element)
+        }
+    }
+
+    private static func reachableFrame(for savedFrame: CGRect, of window: FocusedWindow, primaryHeight: CGFloat) -> CGRect {
         let savedAppKitFrame = Displays.flipped(savedFrame, primaryHeight: primaryHeight)
         let connectedDisplays = NSScreen.screens.map(\.frame)
         let savedDisplayIndex = Displays.indexOfDisplay(holding: savedAppKitFrame, among: connectedDisplays)
-        if savedDisplayIndex != nil {
-            window.setAccessibilityFrame(savedFrame)
-            return
-        }
-        guard let currentFrame = window.accessibilityFrame,
-              let currentScreen = screen(holding: Displays.flipped(currentFrame, primaryHeight: primaryHeight))
-        else { return }
+        if savedDisplayIndex != nil { return savedFrame }
+        let currentFrame = window.accessibilityFrame ?? savedFrame
+        let currentAppKitFrame = Displays.flipped(currentFrame, primaryHeight: primaryHeight)
+        guard let currentScreen = screen(holding: currentAppKitFrame) else { return savedFrame }
         let clamped = Layout.clamp(savedAppKitFrame, into: currentScreen.visibleFrame)
-        window.setAccessibilityFrame(Displays.flipped(clamped, primaryHeight: primaryHeight))
+        return Displays.flipped(clamped, primaryHeight: primaryHeight)
     }
 
     private static func screen(holding appKitFrame: CGRect) -> NSScreen? {

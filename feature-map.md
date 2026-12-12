@@ -10,7 +10,7 @@
 
 ## Global hotkeys — #1, rebindable #3
 - Registration + reload — `Sources/Syzr/HotKeys.swift`, `Sources/Syzr/main.swift`
-- Defaults (⌃⌥⌘): 0 cycle mode, = / + grow, - shrink, ← → move, F fill, H full height, C center column (52% width, full height) #9, ↑ extend up #7 — `Sources/SyzrCore/Config.swift`
+- Defaults (⌃⌥⌘): 0 cycle mode, = / + grow, - shrink, ← → move, ⇧← extend left #11, F fill, H full height, C center column (52% width, full height) #9, ↑ extend up #7 — `Sources/SyzrCore/Config.swift`
 - ⌃⌥⌘↓ extend down: top fixed, bottom grows one mode step of screen height, stops at the Dock (ticket #8)
 - Send to next / previous display (⌃⌥⌘] / ⌃⌥⌘[), left → right with wrap, keeps relative frame — #4 — `Sources/SyzrCore/Displays.swift`, `Sources/Syzr/FocusedWindow.swift`
 - Window math — `Sources/SyzrCore/Layout.swift`

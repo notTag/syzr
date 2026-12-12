@@ -21,6 +21,13 @@
 - Parse + validate modes and bindings — `Sources/SyzrCore/Config.swift`, `Sources/SyzrCore/KeyCombo.swift`
 - Duplicate combos: first in action order wins — `Sources/SyzrCore/Config.swift`
 
+## Settings window — #12
+- Settings… (⌘,) opens one window listing every action's shortcuts — `Sources/Syzr/SettingsWindow.swift`, `Sources/Syzr/StatusMenu.swift`
+- Record, add, remove, reset shortcuts; SYZR hotkeys suspended while recording — `Sources/Syzr/SettingsWindow.swift`
+- Labels, duplicate notes, config serializer — `Sources/SyzrCore/ConfigEditing.swift`
+- Shortcut symbols and canonical text — `Sources/SyzrCore/KeyCombo.swift`
+- Atomic save to `config.json`, then reload; read-only while the file is broken — `Sources/Syzr/ConfigFile.swift`, `Sources/Syzr/main.swift`
+
 ## Dev tooling — #6
 - `mise tasks` lists build, test, bundle, run, clean — `mise.toml`
 - First use per checkout/worktree: `mise trust`

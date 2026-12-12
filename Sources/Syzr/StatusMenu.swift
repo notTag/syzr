@@ -18,6 +18,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
     private let reloadConfig: () -> Void
+    private let openSettings: () -> Void
 
     private var modes: ModeList
     private(set) var percent: Int {
@@ -31,9 +32,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         didSet { refresh() }
     }
 
-    init(modes: ModeList, reloadConfig: @escaping () -> Void) {
+    init(modes: ModeList, reloadConfig: @escaping () -> Void, openSettings: @escaping () -> Void) {
         self.modes = modes
         self.reloadConfig = reloadConfig
+        self.openSettings = openSettings
         percent = modes.resolve(stored: UserDefaults.standard.integer(forKey: Self.modeKey))
         super.init()
         menu.delegate = self
@@ -69,6 +71,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         if let configProblem {
             menuItem(configProblem.title, #selector(openConfig)).toolTip = configProblem.detail
         }
+        menuItem("Settings…", #selector(showSettings)).keyEquivalent = ","
         menuItem("Open Config…", #selector(openConfig))
         menuItem("Reload Config", #selector(reload))
         if Self.runsAsAppBundle {
@@ -93,6 +96,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     @objc private func openAccessibilitySettings() {
         NSWorkspace.shared.open(Self.accessibilitySettings)
+    }
+
+    @objc private func showSettings() {
+        openSettings()
     }
 
     @objc private func openConfig() {

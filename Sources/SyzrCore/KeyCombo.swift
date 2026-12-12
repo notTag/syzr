@@ -77,3 +77,45 @@ public struct KeyCombo: Hashable, Sendable {
         return table
     }()
 }
+
+extension KeyCombo {
+    public static func recorded(keyCode: Int, modifiers: Int) throws -> KeyCombo {
+        guard keyNames[keyCode] != nil else {
+            throw ConfigError("Key not supported")
+        }
+        guard modifiers & ~shiftKey != 0 else {
+            throw ConfigError("Add ⌃, ⌥ or ⌘")
+        }
+        return KeyCombo(keyCode: keyCode, modifiers: modifiers)
+    }
+
+    public var canonicalText: String {
+        let modifierNames = Self.canonicalModifierOrder.filter { modifiers & $0.mask != 0 }.map(\.name)
+        return (modifierNames + [keyName]).joined(separator: "+")
+    }
+
+    public var symbols: String {
+        let modifierSymbols = Self.symbolModifierOrder.filter { modifiers & $0.mask != 0 }.map(\.symbol)
+        let keySymbol = Self.keySymbols[keyName] ?? keyName.uppercased()
+        return modifierSymbols.joined() + keySymbol
+    }
+
+    private var keyName: String {
+        Self.keyNames[keyCode] ?? "key\(keyCode)"
+    }
+
+    static let keyNames = Dictionary(uniqueKeysWithValues: keyCodes.map { ($0.value, $0.key) })
+
+    private static let canonicalModifierOrder: [(mask: Int, name: String)] = [
+        (controlKey, "ctrl"), (optionKey, "option"), (cmdKey, "cmd"), (shiftKey, "shift"),
+    ]
+
+    private static let symbolModifierOrder: [(mask: Int, symbol: String)] = [
+        (controlKey, "⌃"), (optionKey, "⌥"), (shiftKey, "⇧"), (cmdKey, "⌘"),
+    ]
+
+    private static let keySymbols: [String: String] = [
+        "left": "←", "right": "→", "up": "↑", "down": "↓",
+        "space": "Space", "return": "↩", "tab": "⇥", "escape": "⎋", "delete": "⌫",
+    ]
+}

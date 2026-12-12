@@ -98,6 +98,18 @@ private func roundTrip(_ config: Config) throws -> Config {
         #expect(HotKeyAction.grow.label == "Grow")
     }
 
+    @Test func fillIsLabeledFullscreenButKeepsItsConfigKey() {
+        #expect(HotKeyAction.fill.label == "Fullscreen")
+        #expect(HotKeyAction.fill.rawValue == "fill")
+    }
+
+    @Test func duplicateNoteNamesFullscreen() {
+        let fillCombo = KeyCombo(keyCode: kVK_ANSI_F, modifiers: hyper)
+        let config = Config.defaults.replacingCombos([fillCombo], for: .grow)
+        let growIndex = config.bindings.firstIndex { $0.action == .grow }!
+        #expect(config.duplicateNote(forBindingAt: growIndex) == "Also used by Fullscreen")
+    }
+
     @Test func duplicateNotesMarkWinnerAndLoser() {
         let left = KeyCombo(keyCode: kVK_LeftArrow, modifiers: hyper)
         let config = Config.defaults.replacingCombos([left], for: .moveRight)

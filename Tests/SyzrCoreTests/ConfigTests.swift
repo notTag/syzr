@@ -41,6 +41,7 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
             [kVK_DownArrow, hyper],
             [kVK_ANSI_RightBracket, hyper],
             [kVK_ANSI_LeftBracket, hyper],
+            [kVK_Return, hyper],
         ])
     }
 
@@ -73,7 +74,8 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
 
     @Test func bindsDisplayMoves() {
         let actions = Config.defaults.bindings.map(\.action)
-        #expect(actions.suffix(2) == [.displayNext, .displayPrevious])
+        #expect(actions.contains(.displayNext))
+        #expect(actions.contains(.displayPrevious))
     }
 
     @Test func emptyObjectUsesDefaults() throws {
@@ -127,6 +129,12 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
             KeyCombo(keyCode: kVK_UpArrow, modifiers: hyper),
             KeyCombo(keyCode: kVK_F12, modifiers: optionKey | cmdKey | shiftKey),
         ])
+    }
+
+    @Test func enterIsAliasForReturn() {
+        let json = #"{"bindings": {"restore": ["cmd+option+shift+enter", "cmd+option+shift+return"]}}"#
+        let returnCombo = KeyCombo(keyCode: kVK_Return, modifiers: cmdKey | optionKey | shiftKey)
+        #expect(combos(json)[.restore] == [returnCombo, returnCombo])
     }
 
     @Test func repeatedModifierHasNoExtraEffect() {

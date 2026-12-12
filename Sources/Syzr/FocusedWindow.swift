@@ -31,18 +31,30 @@ struct FocusedWindow {
         return CGRect(origin: origin, size: size)
     }
 
-    func setAccessibilityFrame(_ frame: CGRect) {
+    @discardableResult
+    func setAccessibilityFrame(_ frame: CGRect) -> Bool {
         setAccessibilityOrigin(frame.origin)
         var size = frame.size
         let dimensions = AXValueCreate(.cgSize, &size)!
         AXUIElementSetAttributeValue(element, kAXSizeAttribute as CFString, dimensions)
-        setAccessibilityOrigin(frame.origin)
+        return setAccessibilityOrigin(frame.origin)
     }
 
-    func setAccessibilityOrigin(_ origin: CGPoint) {
+    @discardableResult
+    func setAccessibilityOrigin(_ origin: CGPoint) -> Bool {
         var origin = origin
         let position = AXValueCreate(.cgPoint, &origin)!
-        AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, position)
+        let status = AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, position)
+        return status == .success
+    }
+
+    var isGone: Bool {
+        var processIdentifier: pid_t = 0
+        AXUIElementGetPid(element, &processIdentifier)
+        guard NSRunningApplication(processIdentifier: processIdentifier) != nil else { return true }
+        var role: CFTypeRef?
+        let status = AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &role)
+        return status == .invalidUIElement
     }
 
     private func value<T>(of attribute: String, as type: AXValueType) -> T? {
@@ -59,12 +71,14 @@ struct FocusedWindow {
 
 enum WindowMover {
     private static let displayChangeSettleTime: TimeInterval = 0.1
+    private static var originalFrames = OriginalFrames<AXUIElement>()
 
     static func perform(_ action: WindowAction, stepPercent: Int) {
         guard let placement = WindowPlacement.current() else { return }
+        defer { pruneClosedWindows() }
         let screen = placement.visibleFrame
         let target = Layout.frame(after: action, window: placement.frame, screen: screen, stepPercent: stepPercent)
-        let accessibilityTarget = placement.move(to: target)
+        let accessibilityTarget = saveOriginalAndMove(placement, to: target)
         if action == .center {
             recenterIfWidthRefused(placement.window, target: accessibilityTarget, screen: screen)
         }
@@ -83,9 +97,10 @@ enum WindowMover {
             log.info("Display move skipped: only one display")
             return
         }
+        defer { pruneClosedWindows() }
         let targetScreen = screens[targetIndex].visibleFrame
         let target = Displays.transfer(placement.frame, from: placement.visibleFrame, to: targetScreen)
-        let accessibilityTarget = placement.move(to: target)
+        let accessibilityTarget = saveOriginalAndMove(placement, to: target)
         DispatchQueue.main.asyncAfter(deadline: .now() + displayChangeSettleTime) {
             finishDisplayMove(of: placement, target: accessibilityTarget, screen: targetScreen)
         }
@@ -117,10 +132,35 @@ enum WindowMover {
         let x = Layout.centeredX(width: actualWidth, in: screen)
         window.setAccessibilityOrigin(CGPoint(x: x, y: target.minY))
     }
+
+    static func restore() {
+        guard let placement = WindowPlacement.current() else { return }
+        defer { pruneClosedWindows() }
+        let window = placement.window
+        guard let savedFrame = originalFrames.take(for: window.element) else {
+            log.info("Restore skipped: no original frame saved for focused window")
+            return
+        }
+        let restored = window.setAccessibilityFrame(placement.reachable(savedFrame))
+        if !restored {
+            log.info("Restore failed: keeping the original frame for another try")
+            originalFrames.saveIfAbsent(savedFrame, for: window.element)
+        }
+    }
+
+    private static func saveOriginalAndMove(_ placement: WindowPlacement, to target: CGRect) -> CGRect {
+        originalFrames.saveIfAbsent(placement.accessibilityFrame, for: placement.window.element)
+        return placement.move(to: target)
+    }
+
+    private static func pruneClosedWindows() {
+        originalFrames.removeAll { FocusedWindow(element: $0).isGone }
+    }
 }
 
 private struct WindowPlacement {
     let window: FocusedWindow
+    let accessibilityFrame: CGRect
     let frame: CGRect
     let screens: [NSScreen]
     let screenIndex: Int
@@ -140,6 +180,7 @@ private struct WindowPlacement {
         guard let screenIndex = indexOfScreen(holding: frame, among: screens) else { return nil }
         return WindowPlacement(
             window: window,
+            accessibilityFrame: accessibilityFrame,
             frame: frame,
             screens: screens,
             screenIndex: screenIndex,
@@ -151,6 +192,14 @@ private struct WindowPlacement {
         let accessibilityTarget = Displays.flipped(target, primaryHeight: primaryHeight)
         window.setAccessibilityFrame(accessibilityTarget)
         return accessibilityTarget
+    }
+
+    func reachable(_ savedFrame: CGRect) -> CGRect {
+        let savedAppKitFrame = Displays.flipped(savedFrame, primaryHeight: primaryHeight)
+        let savedDisplayIndex = Displays.indexOfDisplay(holding: savedAppKitFrame, among: screens.map(\.frame))
+        if savedDisplayIndex != nil { return savedFrame }
+        let fittedFrame = Displays.fit(savedAppKitFrame, in: visibleFrame)
+        return Displays.flipped(fittedFrame, primaryHeight: primaryHeight)
     }
 
     func slideInside(_ screen: CGRect) {

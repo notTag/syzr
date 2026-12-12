@@ -108,6 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .extendDown: return { [unowned self] in run(.extendDown) }
         case .displayNext: return { WindowMover.sendToDisplay(step: 1) }
         case .displayPrevious: return { WindowMover.sendToDisplay(step: -1) }
+        case .restore: return { WindowMover.restore() }
         }
     }
 

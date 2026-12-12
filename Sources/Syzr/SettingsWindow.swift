@@ -66,13 +66,17 @@ final class SettingsModel: ObservableObject {
     }
 
     func setCombos(_ combos: [KeyCombo], for action: HotKeyAction) {
-        guard !isReadOnly else { return }
-        save(config.replacingCombos(combos, for: action))
+        applyToLatestConfig { $0.replacingCombos(combos, for: action) }
     }
 
     func resetAll() {
+        applyToLatestConfig { $0.resettingBindings() }
+    }
+
+    private func applyToLatestConfig(_ edit: (Config) -> Config) {
+        reload()
         guard !isReadOnly else { return }
-        save(config.resettingBindings())
+        save(edit(config))
     }
 
     private func place(_ combo: KeyCombo, in slot: Slot) {
@@ -112,6 +116,10 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     func show() {
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        model.reload()
     }
 
     func windowDidResignKey(_ notification: Notification) {

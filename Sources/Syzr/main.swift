@@ -63,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func reloadConfig() {
+        settings.stopRecording()
         statusMenu.configProblem = loadConfig()
         statusMenu.use(activeConfig.modes)
         registerHotKeys()

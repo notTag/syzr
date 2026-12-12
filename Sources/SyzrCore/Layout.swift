@@ -97,7 +97,13 @@ public enum Layout {
 
     static func centerColumn(in screen: CGRect) -> CGRect {
         let width = (screen.width * centerWidthFraction).rounded()
-        return CGRect(x: screen.midX - width / 2, y: screen.minY, width: width, height: screen.height)
+        let x = centeredX(width: width, in: screen)
+        return CGRect(x: x, y: screen.minY, width: width, height: screen.height)
+    }
+
+    public static func centeredX(width: CGFloat, in screen: CGRect) -> CGFloat {
+        let x = screen.midX - width / 2
+        return max(x, screen.minX).rounded()
     }
 
     static func shrunkWidth(_ width: CGFloat, by step: CGFloat) -> CGFloat {

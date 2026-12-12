@@ -225,4 +225,11 @@ func horizontal(
         let result = Layout.frame(after: .center, window: wideWindow, screen: screen, stepPercent: 1)
         #expect(result == centered(on: screen))
     }
+
+    @Test func refusedWidthStaysCenteredAndOnScreen() {
+        let laptop = CGRect(x: 0, y: 25, width: 1280, height: 775)
+        #expect(Layout.centeredX(width: 1000, in: laptop) == 140)
+        #expect(Layout.centeredX(width: 230, in: laptop) == 525)
+        #expect(Layout.centeredX(width: 1500, in: laptop) == 0)
+    }
 }

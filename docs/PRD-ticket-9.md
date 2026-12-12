@@ -44,6 +44,8 @@ user wants one reproducible "center column" position in a single keystroke.
   (`Displays.indexOfDisplay(holding:among:)`: center point, else largest overlap).
 - Ignores `window` and `stepPercent`. No `fitHorizontally` needed.
 - 52% is a named constant (`centerWidthFraction = 0.52`), not config.
+- If the app refuses that width (minimum or fixed size), the window is re-centered using the width
+  it actually took, never starting left of the visible frame.
 
 ### 4.2 Config (`Sources/SyzrCore/Config.swift`)
 - Add `case center` to `HotKeyAction`, **last** in case order (duplicate-combo rule is "first in

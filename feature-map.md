@@ -20,3 +20,12 @@
 - `~/Library/Application Support/SYZR/config.json`, written with defaults on first launch — `Sources/Syzr/ConfigFile.swift`
 - Parse + validate modes and bindings — `Sources/SyzrCore/Config.swift`, `Sources/SyzrCore/KeyCombo.swift`
 - Duplicate combos: first in action order wins — `Sources/SyzrCore/Config.swift`
+
+## Dev tooling — #6
+- `mise tasks` lists build, test, bundle, run, clean — `mise.toml`
+- First use per checkout/worktree: `mise trust`
+- Worktrees under `.worktrees/` without their own `mise.toml` fall back to the main checkout's, and tasks run there: merge main first
+- `mise run clean` fails on extra args instead of deleting them; chain with `mise run clean && mise run test`
+- `mise run test -- --filter ConfigTests` passes args through to `scripts/test.sh`
+- `scripts/test.sh`, `scripts/bundle.sh` stay the source of truth; mise only wraps them
+- `mise run run` launches the raw debug binary, so Accessibility is granted to the terminal, not SYZR.app

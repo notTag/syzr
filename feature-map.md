@@ -27,3 +27,12 @@
 - Labels, duplicate notes, config serializer — `Sources/SyzrCore/ConfigEditing.swift`
 - Shortcut symbols and canonical text — `Sources/SyzrCore/KeyCombo.swift`
 - Atomic save to `config.json`, then reload; read-only while the file is broken — `Sources/Syzr/ConfigFile.swift`, `Sources/Syzr/main.swift`
+
+## Dev tooling — #6
+- `mise tasks` lists build, test, bundle, run, clean — `mise.toml`
+- First use per checkout/worktree: `mise trust`
+- Worktrees under `.worktrees/` without their own `mise.toml` fall back to the main checkout's, and tasks run there: merge main first
+- `mise run clean` fails on extra args instead of deleting them; chain with `mise run clean && mise run test`
+- `mise run test -- --filter ConfigTests` passes args through to `scripts/test.sh`
+- `scripts/test.sh`, `scripts/bundle.sh` stay the source of truth; mise only wraps them
+- `mise run run` launches the raw debug binary, so Accessibility is granted to the terminal, not SYZR.app

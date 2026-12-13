@@ -45,6 +45,15 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
         ])
     }
 
+    @Test func freshInstallFileBindsEveryAction() throws {
+        let root = try #require(JSONSerialization.jsonObject(with: Data(Config.defaultJSON.utf8)) as? [String: Any])
+        let bindingsByName = try #require(root["bindings"] as? [String: [String]])
+        let allActionNames = Set(HotKeyAction.allCases.map(\.rawValue))
+        let unboundNames = bindingsByName.filter { $0.value.isEmpty }.keys
+        #expect(Set(bindingsByName.keys) == allActionNames)
+        #expect(unboundNames.isEmpty)
+    }
+
     @Test func extendActionsAreConsecutive() throws {
         let actionNames = HotKeyAction.allCases.map(\.rawValue)
         let extendNames = actionNames.filter { $0.hasPrefix("extend") }

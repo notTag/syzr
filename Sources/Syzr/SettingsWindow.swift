@@ -42,9 +42,8 @@ final class SettingsModel: ObservableObject {
     @Published var repeatInterval = StoredRepeatInterval.seconds {
         didSet {
             let clampedInterval = RepeatInterval.clamped(repeatInterval)
-            guard clampedInterval == repeatInterval else {
+            if repeatInterval != clampedInterval {
                 repeatInterval = clampedInterval
-                return
             }
             StoredRepeatInterval.seconds = clampedInterval
         }

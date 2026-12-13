@@ -11,9 +11,11 @@ struct HotKey {
     let repeatsWhileHeld: Bool
     let action: () -> Void
 
-    var modifiersStillHeld: Bool {
+    var isStillPressed: Bool {
         let heldModifiers = NSEvent.modifierFlags.carbonModifiers
-        return heldModifiers & combo.modifiers == combo.modifiers
+        let modifiersHeld = heldModifiers & combo.modifiers == combo.modifiers
+        let keyHeld = CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(combo.keyCode))
+        return modifiersHeld && keyHeld
     }
 }
 
@@ -77,13 +79,14 @@ final class HotKeyCenter {
     private func press(_ id: UInt32) {
         guard let hotKey = hotKeys[id], heldKeys.press(id) else { return }
         hotKey.action()
-        guard hotKey.repeatsWhileHeld else { return }
         repeatTimers[id] = Timer.scheduledTimer(withTimeInterval: StoredRepeatInterval.seconds, repeats: true) { [weak self] _ in
-            guard hotKey.modifiersStillHeld else {
+            guard hotKey.isStillPressed else {
                 self?.release(id)
                 return
             }
-            hotKey.action()
+            if hotKey.repeatsWhileHeld {
+                hotKey.action()
+            }
         }
     }
 

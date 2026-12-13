@@ -21,7 +21,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let launchProblem = loadConfig()
         statusMenu = StatusMenu(
             modes: activeConfig.modes,
-            reloadConfig: { [unowned self] in reloadConfig() },
             openSettings: { [unowned self] in settingsWindow.show() }
         )
         statusMenu.configProblem = launchProblem
@@ -101,6 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .moveLeft: return { [unowned self] in run(.moveLeft) }
         case .moveRight: return { [unowned self] in run(.moveRight) }
         case .extendLeft: return { [unowned self] in run(.extendLeft) }
+        case .extendRight: return { [unowned self] in run(.extendRight) }
         case .fill: return { [unowned self] in run(.fill) }
         case .fullHeight: return { [unowned self] in run(.fullHeight) }
         case .center: return { [unowned self] in run(.center) }

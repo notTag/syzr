@@ -4,14 +4,14 @@
 - Title shows active mode (`5%`) — `Sources/Syzr/StatusMenu.swift`
 - Configured mode list with checkmark, persisted in UserDefaults `mode` — `Sources/Syzr/StatusMenu.swift`, `Sources/SyzrCore/ModeList.swift`
 - Grant Accessibility… entry while untrusted — `Sources/Syzr/StatusMenu.swift`
-- Open Config…, Reload Config, "Config error — using …" entry — `Sources/Syzr/StatusMenu.swift`, `Sources/Syzr/main.swift`
-- Launch at Login checkbox, state from `SMAppService.mainApp.status`, hidden outside an app bundle — #2 — `Sources/Syzr/StatusMenu.swift`
+- "Config error — using …" entry while config.json is broken, opens the file — `Sources/Syzr/StatusMenu.swift`, `Sources/Syzr/main.swift`
+- Settings… (⌘,) — `Sources/Syzr/StatusMenu.swift`
 - Support SYZR… opens the Stripe pay-what-you-want page in the browser; optional, unlocks nothing — #19 — `Sources/Syzr/StatusMenu.swift`
 - Quit SYZR — `Sources/Syzr/StatusMenu.swift`
 
 ## Global hotkeys — #1, rebindable #3
 - Registration + reload — `Sources/Syzr/HotKeys.swift`, `Sources/Syzr/main.swift`
-- Defaults (⌃⌥⌘): 0 cycle mode, = / + grow, - shrink, ← → move, ⇧← extend left #11, F fullscreen (label only, config key stays `fill`) #18 — `HotKeyAction.label` in `Sources/SyzrCore/ConfigEditing.swift`, H full height, C center column (52% width, full height) #9, ↑ extend up #7 — `Sources/SyzrCore/Config.swift`
+- Defaults (⌃⌥⌘): 0 cycle mode, = / + grow, - shrink, ← → move, ⇧← extend left #11, ⇧→ extend right #16, F fullscreen (label only, config key stays `fill`) #18 — `HotKeyAction.label` in `Sources/SyzrCore/ConfigEditing.swift`, H full height, C center column (52% width, full height) #9, ↑ extend up #7 — `Sources/SyzrCore/Config.swift`
 - ⌃⌥⌘↓ extend down: top fixed, bottom grows one mode step of screen height, stops at the Dock (ticket #8)
 - Send to next / previous display (⌃⌥⌘] / ⌃⌥⌘[), left → right with wrap, keeps relative frame — #4 — `Sources/SyzrCore/Displays.swift`, `Sources/Syzr/FocusedWindow.swift`
 - Window math — `Sources/SyzrCore/Layout.swift`
@@ -37,10 +37,15 @@
 - Saved display gone → frame clamped onto the window's current screen — `Displays.fit` in `Sources/SyzrCore/Displays.swift`
 - Existing config.json files get no restore hotkey until `"restore": ["ctrl+option+cmd+return"]` is added (missing action = unbound, per #3)
 
-## Settings window — #12
-- Settings… (⌘,) opens one window listing every action's shortcuts — `Sources/Syzr/SettingsWindow.swift`, `Sources/Syzr/StatusMenu.swift`
+## Settings window — #12, sidebar #15
+- Sidebar: General, Keybindings, About; opens on Keybindings, then keeps the last section until quit — `Sources/Syzr/SettingsWindow.swift`
+- General: Open Config…, Reload Config with a "Reloaded" confirmation, config error banner — `Sources/Syzr/GeneralPane.swift`
+- General: Launch at Login toggle, state from `SMAppService.mainApp.status`, re-read when the window becomes key, hidden outside an app bundle — #2 — `Sources/Syzr/LoginItem.swift`, `Sources/Syzr/GeneralPane.swift`
+- About: version from the app bundle (`Development build` outside one), description — `Sources/Syzr/AboutPane.swift`
+- Keybindings: every action's shortcuts — `Sources/Syzr/SettingsWindow.swift`
 - Rows follow `HotKeyAction` case order, Extend actions together — #17 — `Sources/SyzrCore/Config.swift`
-- Record, add, remove, reset shortcuts; SYZR hotkeys suspended while recording — `Sources/Syzr/SettingsWindow.swift`
+- Record, add, remove, reset shortcuts; SYZR hotkeys suspended while recording, switching section cancels — `Sources/Syzr/SettingsWindow.swift`
+- Info icon after each action name; hover or keyboard focus explains the action, Esc closes (#14) — `Sources/Syzr/InfoTip.swift`, `Sources/SyzrCore/InfoTipState.swift`, text in `Sources/SyzrCore/ConfigEditing.swift`
 - Labels, duplicate notes, config serializer — `Sources/SyzrCore/ConfigEditing.swift`
 - Shortcut symbols and canonical text — `Sources/SyzrCore/KeyCombo.swift`
 - Atomic save to `config.json`, then reload; read-only while the file is broken — `Sources/Syzr/ConfigFile.swift`, `Sources/Syzr/main.swift`

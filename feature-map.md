@@ -35,7 +35,7 @@
 - ⌃⌥⌘↩ (`restore`, `enter` = `return` alias) puts the focused window back to its frame from before SYZR first touched it — `Sources/Syzr/FocusedWindow.swift`, `Sources/Syzr/main.swift`
 - In-memory store, one frame per window, first save wins, taken on restore, closed windows pruned — `Sources/SyzrCore/OriginalFrames.swift`, held by `WindowMover`
 - Saved display gone → frame clamped onto the window's current screen — `Displays.fit` in `Sources/SyzrCore/Displays.swift`
-- Existing config.json files get no restore hotkey until `"restore": ["ctrl+option+cmd+return"]` is added (missing action = unbound, per #3)
+- Existing config.json files without `restore` get its default ⌃⌥⌘↩ in memory (missing action = default, `[]` = off, per #13/#22) — `Config.parseBindings` in `Sources/SyzrCore/Config.swift`
 
 ## Settings window — #12, sidebar #15
 - Sidebar: General, Keybindings, About; opens on Keybindings, then keeps the last section until quit — `Sources/Syzr/SettingsWindow.swift`

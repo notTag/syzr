@@ -4,7 +4,9 @@ How the Settings window looks and is built. Build a new pane from this file alon
 source of truth if the two ever disagree. Menu bar dropdown is a plain system `NSMenu` and is out of
 scope.
 
-![Settings on macOS 26, light: General, General with broken config, Keybindings, About](docs/screenshots/ticket-15-settings-sidebar.png)
+| Light | Dark |
+|---|---|
+| ![Settings on macOS 26, light, Keybindings pane](docs/screenshots/design-settings-light.png) | ![Settings on macOS 26, dark, Keybindings pane](docs/screenshots/design-settings-dark.png) |
 
 ## 1. Window
 
@@ -91,7 +93,7 @@ General (title only, banner under it, no action bar):
 VStack(alignment: .leading, spacing: 16)          .padding(20)
   Title          .headline
   ProblemBanner  (if config is broken)
-  Card           .settingsCard()
+  Card           .settingsCard()   one per standalone setting
   VStack(spacing: 8) { heading .headline; Card }
   Spacer()
 ```
@@ -194,6 +196,7 @@ Under a `ComboField`, `VStack(alignment: .trailing, spacing: 2)`, text `.caption
 | Remove / add shortcut | `.plain`, `.secondary`, `xmark.circle.fill` / `plus.circle`, in a 40pt column, with `.help` tooltips |
 | Reset All to Defaults… | Push button in the action bar, destructive confirmation |
 | Toggle | `.toggleStyle(.switch)`, `.labelsHidden()` |
+| Number + stepper | `TextField` width 56, trailing-aligned, then `Stepper`, both `.labelsHidden()`, then a `.secondary` unit label |
 
 Spacing inside a Keybindings row: `HStack(alignment: .top, spacing: 12)`; title and Reset get
 `.padding(.top, 3)` to line up with the first field; stacked fields use spacing 6.

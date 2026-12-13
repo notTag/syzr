@@ -282,6 +282,7 @@ private struct KeybindingsPane: View {
                 }
                 .settingsCard()
                 .presentsInfoTips(from: model)
+                ModifierLegend()
             }
             .padding(20)
             Divider()
@@ -298,6 +299,20 @@ private struct KeybindingsPane: View {
         } message: {
             Text("Modes are not changed.")
         }
+    }
+}
+
+private struct ModifierLegend: View {
+    private let entries = [("⌃", "Control"), ("⌥", "Option"), ("⇧", "Shift"), ("⌘", "Command")]
+
+    var body: some View {
+        HStack(spacing: 16) {
+            ForEach(entries, id: \.0) { glyph, name in
+                Text("\(glyph) \(name)")
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
     }
 }
 

@@ -166,9 +166,10 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     }
 
     private func dismissInfoTip(with event: NSEvent) -> NSEvent? {
-        let isEscape = event.type == .keyDown && Int(event.keyCode) == kVK_Escape
-        let isTipVisible = event.window === window && model.infoTip.visibleAction != nil
-        guard isEscape && isTipVisible else { return event }
+        let isPlainEscape = event.type == .keyDown
+            && Int(event.keyCode) == kVK_Escape
+            && Self.carbonModifiers(event.modifierFlags) == 0
+        guard isPlainEscape, model.infoTip.visibleAction != nil, event.window === window else { return event }
         model.infoTip.dismiss()
         return nil
     }

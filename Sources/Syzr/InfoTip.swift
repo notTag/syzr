@@ -93,11 +93,11 @@ private struct InfoTipPresenter: ViewModifier {
     @ObservedObject var model: SettingsModel
 
     func body(content: Content) -> some View {
-        ScrollViewReader { list in
+        ScrollViewReader { scrollProxy in
             content
                 .onChange(of: model.infoTip.focusedAction) { focusedAction in
                     if let focusedAction {
-                        list.scrollTo(focusedAction)
+                        scrollProxy.scrollTo(focusedAction)
                     }
                 }
                 .overlayPreferenceValue(VisibleTipKey.self) { tip in

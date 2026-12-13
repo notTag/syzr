@@ -1,0 +1,17 @@
+{
+  "cycleMode": "Switches to the next mode, then back to the first. The mode is the percentage in the menu bar. It sets how far the Grow, Shrink and Extend shortcuts change a window each time.",
+  "grow": "Makes the window wider by the current mode percentage of the screen width. It widens on both sides, but an edge touching the side of the screen stays put.",
+  "shrink": "Makes the window narrower by the current mode percentage of the screen width, down to a minimum width. It narrows on both sides, but an edge touching the side of the screen stays put.",
+  "moveLeft": "Moves the window left by its own width, stopping at the edge of the screen. If it is already at the left edge, it gets narrower by one mode step instead.",
+  "moveRight": "Moves the window right by its own width, stopping at the edge of the screen. If it is already at the right edge, it gets narrower by one mode step instead.",
+  "extendLeft": "Moves only the left edge outward, by the current mode percentage of the screen width. The right edge stays put. Stops at the edge of the screen.",
+  "extendUp": "Moves only the top edge up, by the current mode percentage of the screen height. The bottom edge stays put. Stops at the top of the usable screen.",
+  "extendDown": "Moves only the bottom edge down, by the current mode percentage of the screen height. The top edge stays put. Stops at the bottom of the usable screen.",
+  "extendRight": "Moves only the right edge outward, by the current mode percentage of the screen width. The left edge stays put. Stops at the edge of the screen.",
+  "fill": "Makes the window cover the whole usable screen. The menu bar and Dock stay visible, and no separate Space is created.",
+  "fullHeight": "Makes the window as tall as the usable screen. Its width and left-to-right position stay the same.",
+  "center": "Centers the window at 52% of the screen width and full height.",
+  "displayNext": "Sends the window to the next display, going left to right and then back to the first. It keeps its relative size and position. Does nothing with one display.",
+  "displayPrevious": "Sends the window to the previous display, going right to left and then around to the last. It keeps its relative size and position. Does nothing with one display.",
+  "restore": "Puts the window back to the size and position it had before SYZR first changed it. Does nothing if SYZR hasn't changed it since the last restore."
+}

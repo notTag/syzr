@@ -10,39 +10,25 @@ extension HotKeyAction {
     }
 
     public var explanation: String {
-        switch self {
-        case .cycleMode:
-            return "Switches to the next mode, then back to the first. The mode is the percentage in the menu bar. It sets how far the Grow, Shrink and Extend shortcuts change a window each time."
-        case .grow:
-            return "Makes the window wider by the current mode percentage of the screen width. It widens on both sides, but an edge touching the side of the screen stays put."
-        case .shrink:
-            return "Makes the window narrower by the current mode percentage of the screen width, down to a minimum width. It narrows on both sides, but an edge touching the side of the screen stays put."
-        case .moveLeft:
-            return "Moves the window left by its own width, stopping at the edge of the screen. If it is already at the left edge, it gets narrower by one mode step instead."
-        case .moveRight:
-            return "Moves the window right by its own width, stopping at the edge of the screen. If it is already at the right edge, it gets narrower by one mode step instead."
-        case .extendLeft:
-            return "Moves only the left edge outward, by the current mode percentage of the screen width. The right edge stays put. Stops at the edge of the screen."
-        case .extendUp:
-            return "Moves only the top edge up, by the current mode percentage of the screen height. The bottom edge stays put. Stops at the top of the usable screen."
-        case .extendDown:
-            return "Moves only the bottom edge down, by the current mode percentage of the screen height. The top edge stays put. Stops at the bottom of the usable screen."
-        case .extendRight:
-            return "Moves only the right edge outward, by the current mode percentage of the screen width. The left edge stays put. Stops at the edge of the screen."
-        case .fill:
-            return "Makes the window cover the whole usable screen. The menu bar and Dock stay visible, and no separate Space is created."
-        case .fullHeight:
-            return "Makes the window as tall as the usable screen. Its width and left-to-right position stay the same."
-        case .center:
-            return "Centers the window at 52% of the screen width and full height."
-        case .displayNext:
-            return "Sends the window to the next display, going left to right and then back to the first. It keeps its relative size and position. Does nothing with one display."
-        case .displayPrevious:
-            return "Sends the window to the previous display, going right to left and then around to the last. It keeps its relative size and position. Does nothing with one display."
-        case .restore:
-            return "Puts the window back to the size and position it had before SYZR first changed it. Does nothing if SYZR hasn't changed it since the last restore."
+        guard let text = Self.explanations[rawValue] else {
+            preconditionFailure("ActionExplanations.json has no key \(rawValue)")
         }
+        return text
     }
+
+    static let explanations: [String: String] = {
+        guard let url = resourceBundle.url(forResource: "ActionExplanations", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let table = try? JSONDecoder().decode([String: String].self, from: data)
+        else { preconditionFailure("ActionExplanations.json is missing or malformed") }
+        return table
+    }()
+
+    private static let resourceBundle: Bundle = {
+        let shippedBundleURL = Bundle.main.resourceURL?.appendingPathComponent("Syzr_SyzrCore.bundle")
+        let shippedBundle = shippedBundleURL.flatMap(Bundle.init(url:))
+        return shippedBundle ?? .module
+    }()
 }
 
 extension Binding {
@@ -54,9 +40,10 @@ extension Binding {
 extension Config {
     private static let notActiveNote = "Not active: duplicate"
 
-    init(modes: ModeList, bindings: [Binding]) {
+    init(modes: ModeList, bindings: [Binding], defaultedActions: Set<HotKeyAction> = []) {
         self.modes = modes
         self.bindings = bindings
+        self.defaultedActions = defaultedActions
     }
 
     public static func defaultCombos(for action: HotKeyAction) -> [KeyCombo] {
@@ -75,7 +62,7 @@ extension Config {
         let reordered = HotKeyAction.allCases.flatMap { candidate in
             candidate == action ? replacement : bindings(for: candidate)
         }
-        return Config(modes: modes, bindings: reordered)
+        return Config(modes: modes, bindings: reordered, defaultedActions: defaultedActions.subtracting([action]))
     }
 
     public func resettingBindings() -> Config {
@@ -98,11 +85,11 @@ extension Config {
     }
 
     private func bindingsBlock() -> String {
-        let boundActions = HotKeyAction.allCases.filter { !bindings(for: $0).isEmpty }
-        guard !boundActions.isEmpty else { return "  \"bindings\": {}" }
-        let longestName = boundActions.map(\.rawValue.count).max() ?? 0
+        let explicitActions = HotKeyAction.allCases.filter { !defaultedActions.contains($0) }
+        guard !explicitActions.isEmpty else { return "  \"bindings\": {}" }
+        let longestName = explicitActions.map(\.rawValue.count).max() ?? 0
         let alignedKeyWidth = longestName + 4
-        let actionLines = boundActions.map { action in
+        let actionLines = explicitActions.map { action in
             let key = "\"\(action.rawValue)\":".padding(toLength: alignedKeyWidth, withPad: " ", startingAt: 0)
             let sources = bindings(for: action).map { Self.jsonString($0.source) }
             return "    " + key + "[" + sources.joined(separator: ", ") + "]"

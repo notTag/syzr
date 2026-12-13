@@ -6,6 +6,7 @@
 - Grant Accessibility… entry while untrusted — `Sources/Syzr/StatusMenu.swift`
 - "Config error — using …" entry while config.json is broken, opens the file — `Sources/Syzr/StatusMenu.swift`, `Sources/Syzr/main.swift`
 - Settings… (⌘,) — `Sources/Syzr/StatusMenu.swift`
+- Support SYZR… opens the Stripe pay-what-you-want page in the browser; optional, unlocks nothing — #19 — `Sources/Syzr/StatusMenu.swift`
 - Quit SYZR — `Sources/Syzr/StatusMenu.swift`
 
 ## Global hotkeys — #1, rebindable #3
@@ -24,8 +25,10 @@
 
 ## Build and release — #5
 - Bundle + Developer ID signing, ad-hoc fallback — `scripts/bundle.sh`
-- Notarized, stapled universal release zip — `scripts/release.sh`
+- `.env` `SYZR_SUPPORT_URL` points local bundles at the Stripe sandbox; releases ignore it — #19 — `scripts/bundle.sh`
+- Notarized, stapled universal release zip; refuses a placeholder or test support link — `scripts/release.sh`
 - Notary setup + release steps — `docs/RELEASING.md`
+- Support link above the generated release notes — #19 — `scripts/release.sh`, `docs/RELEASING.md`
 
 ## Restore original frame — #10
 - ⌃⌥⌘↩ (`restore`, `enter` = `return` alias) puts the focused window back to its frame from before SYZR first touched it — `Sources/Syzr/FocusedWindow.swift`, `Sources/Syzr/main.swift`
@@ -39,6 +42,7 @@
 - General: Launch at Login toggle, state from `SMAppService.mainApp.status`, re-read when the window becomes key, hidden outside an app bundle — #2 — `Sources/Syzr/LoginItem.swift`, `Sources/Syzr/GeneralPane.swift`
 - About: version from the app bundle (`Development build` outside one), description — `Sources/Syzr/AboutPane.swift`
 - Keybindings: every action's shortcuts — `Sources/Syzr/SettingsWindow.swift`
+- Rows follow `HotKeyAction` case order, Extend actions together — #17 — `Sources/SyzrCore/Config.swift`
 - Record, add, remove, reset shortcuts; SYZR hotkeys suspended while recording, switching section cancels — `Sources/Syzr/SettingsWindow.swift`
 - Labels, duplicate notes, config serializer — `Sources/SyzrCore/ConfigEditing.swift`
 - Shortcut symbols and canonical text — `Sources/SyzrCore/KeyCombo.swift`

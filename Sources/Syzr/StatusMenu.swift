@@ -10,6 +10,9 @@ struct ConfigProblem {
 final class StatusMenu: NSObject, NSMenuDelegate {
     private static let modeKey = "mode"
     private static let accessibilitySettings = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
+    private static let liveSupportPage = URL(string: "https://buy.stripe.com/REPLACE_WITH_LIVE_LINK")!
+    private static let bundledSupportLink = Bundle.main.object(forInfoDictionaryKey: "SyzrSupportURL") as? String
+    private static let supportPage = bundledSupportLink.flatMap { URL(string: $0) } ?? liveSupportPage
 
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
@@ -67,6 +70,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         }
         menuItem("Settings…", #selector(showSettings)).keyEquivalent = ","
         menu.addItem(.separator())
+        menuItem("Support SYZR…", #selector(openSupportPage)).toolTip = "SYZR is free. Pay what you want to support it."
         menu.addItem(NSMenuItem(title: "Quit SYZR", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
 
@@ -84,6 +88,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     @objc private func openAccessibilitySettings() {
         NSWorkspace.shared.open(Self.accessibilitySettings)
+    }
+
+    @objc private func openSupportPage() {
+        NSWorkspace.shared.open(Self.supportPage)
     }
 
     @objc private func showSettings() {

@@ -18,14 +18,18 @@ echo "$version" | grep -Eqx '[0-9]+(\.[0-9]+){0,2}' || fail "version must look l
 
 cd "$(dirname "$0")/.."
 commit="$(git rev-parse HEAD)"
+support_link="https://buy.stripe.com/REPLACE_WITH_LIVE_LINK"
 if ! $dry_run; then
+  case "$support_link" in
+    *REPLACE_WITH_LIVE_LINK* | */test_*) fail "support_link is not a live Stripe Payment Link; see docs/RELEASING.md" ;;
+  esac
   [ -z "$(git status --porcelain)" ] || fail "working tree is dirty; commit or stash first"
   [ -n "$(git branch --remotes --contains "$commit")" ] || fail "commit $commit is not pushed; push it first"
   existing_tag="$(git ls-remote --tags origin "refs/tags/v$version")"
   [ -z "$existing_tag" ] || fail "tag v$version already exists on origin; pick a new version"
 fi
 
-SYZR_VERSION="$version" SYZR_ARCHS="arm64 x86_64" scripts/bundle.sh
+SYZR_SUPPORT_URL="$support_link" SYZR_VERSION="$version" SYZR_ARCHS="arm64 x86_64" scripts/bundle.sh
 
 app="build/SYZR.app"
 upload_zip="build/SYZR-$version-notarize.zip"
@@ -65,7 +69,9 @@ spctl --assess --type execute -vv "$app" 2>&1 | tee /dev/stderr \
 
 ditto -c -k --keepParent "$app" "$release_zip"
 
+support_notes="SYZR is free. If it helps you, you can pay what you want to support it: [Support SYZR]($support_link)"
+
 echo
 echo "Release artifact: $release_zip"
 echo "Publish with:"
-echo "  gh release create v$version $release_zip --target $commit --title \"SYZR $version\" --generate-notes"
+echo "  gh release create v$version $release_zip --target $commit --title \"SYZR $version\" --notes \"$support_notes\" --generate-notes"

@@ -39,6 +39,16 @@ final class SettingsModel: ObservableObject {
     @Published private(set) var recordingSlot: Slot?
     @Published private(set) var recordingProblem: String?
     @Published var infoTip = InfoTipState()
+    @Published var repeatInterval = StoredRepeatInterval.seconds {
+        didSet {
+            let clampedInterval = RepeatInterval.clamped(repeatInterval)
+            guard clampedInterval == repeatInterval else {
+                repeatInterval = clampedInterval
+                return
+            }
+            StoredRepeatInterval.seconds = clampedInterval
+        }
+    }
 
     let loginItem = LoginItem.forRunningAppBundle()
     var save: (Config) throws -> Void = { _ in }
@@ -189,24 +199,17 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
             model.stopRecording()
             return event
         }
-        model.record(keyCode: Int(event.keyCode), modifiers: Self.carbonModifiers(event.modifierFlags))
+        model.record(keyCode: Int(event.keyCode), modifiers: event.modifierFlags.carbonModifiers)
         return nil
     }
 
     private func dismissInfoTip(with event: NSEvent) -> NSEvent? {
         let isPlainEscape = event.type == .keyDown
             && Int(event.keyCode) == kVK_Escape
-            && Self.carbonModifiers(event.modifierFlags) == 0
+            && event.modifierFlags.carbonModifiers == 0
         guard isPlainEscape, model.infoTip.visibleAction != nil, event.window === window else { return event }
         model.infoTip.dismiss()
         return nil
-    }
-
-    private static func carbonModifiers(_ flags: NSEvent.ModifierFlags) -> Int {
-        let flagMasks: [(NSEvent.ModifierFlags, Int)] = [
-            (.control, controlKey), (.option, optionKey), (.command, cmdKey), (.shift, shiftKey),
-        ]
-        return flagMasks.filter { flags.contains($0.0) }.reduce(0) { $0 | $1.1 }
     }
 }
 

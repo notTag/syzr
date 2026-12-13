@@ -1,4 +1,5 @@
 import SwiftUI
+import SyzrCore
 
 struct GeneralPane: View {
     @ObservedObject var model: SettingsModel
@@ -13,6 +14,7 @@ struct GeneralPane: View {
             if let loginItem = model.loginItem {
                 LaunchAtLoginRow(loginItem: loginItem).settingsCard()
             }
+            RepeatIntervalRow(seconds: $model.repeatInterval).settingsCard()
             VStack(alignment: .leading, spacing: 8) {
                 Text("Configuration file").font(.headline)
                 VStack(spacing: 0) {
@@ -57,6 +59,27 @@ private struct LaunchAtLoginRow: View {
             Toggle("Launch at Login", isOn: Binding(get: { loginItem.isEnabled }, set: loginItem.setEnabled))
                 .toggleStyle(.switch)
                 .labelsHidden()
+        }
+    }
+}
+
+private struct RepeatIntervalRow: View {
+    @SwiftUI.Binding var seconds: Double
+
+    var body: some View {
+        SettingRow(title: "Shortcut repeat interval", detail: "How often a held move, grow, shrink or extend shortcut repeats.") {
+            TextField("Seconds", value: $seconds, format: .number.precision(.fractionLength(2)))
+                .labelsHidden()
+                .multilineTextAlignment(.trailing)
+                .frame(width: 56)
+            Stepper(
+                "Shortcut repeat interval",
+                value: $seconds,
+                in: RepeatInterval.minimumSeconds...RepeatInterval.maximumSeconds,
+                step: RepeatInterval.stepSeconds
+            )
+            .labelsHidden()
+            Text("seconds").foregroundStyle(.secondary)
         }
     }
 }

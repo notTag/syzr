@@ -15,6 +15,7 @@
 - ⌃⌥⌘↓ extend down: top fixed, bottom grows one mode step of screen height, stops at the Dock (ticket #8)
 - Send to next / previous display (⌃⌥⌘] / ⌃⌥⌘[), left → right with wrap, keeps relative frame — #4 — `Sources/SyzrCore/Displays.swift`, `Sources/Syzr/FocusedWindow.swift`
 - Window math — `Sources/SyzrCore/Layout.swift`
+- Held move / grow / shrink / extend hotkeys repeat every `repeatInterval` seconds (UserDefaults, default 0.2, 0.05–2.0, step 0.05); other actions fire once per press — #27 — `Sources/Syzr/HotKeys.swift`, `Sources/SyzrCore/KeyRepeat.swift`
 - Focused window read/write via Accessibility — `Sources/Syzr/FocusedWindow.swift`
 - Screen resolution + AX/AppKit coordinate flip — `Sources/SyzrCore/Displays.swift`
 
@@ -40,6 +41,7 @@
 ## Settings window — #12, sidebar #15
 - Sidebar: General, Keybindings, About; opens on Keybindings, then keeps the last section until quit — `Sources/Syzr/SettingsWindow.swift`
 - General: Open Config…, Reload Config with a "Reloaded" confirmation, config error banner — `Sources/Syzr/GeneralPane.swift`
+- General: Shortcut repeat interval field + stepper, applies on next press — #27 — `Sources/Syzr/GeneralPane.swift`
 - General: Launch at Login toggle, state from `SMAppService.mainApp.status`, re-read when the window becomes key, hidden outside an app bundle — #2 — `Sources/Syzr/LoginItem.swift`, `Sources/Syzr/GeneralPane.swift`
 - About: version from the app bundle (`Development build` outside one), description — `Sources/Syzr/AboutPane.swift`
 - Keybindings: every action's shortcuts — `Sources/Syzr/SettingsWindow.swift`

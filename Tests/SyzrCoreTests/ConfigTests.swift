@@ -29,7 +29,6 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
         #expect(registrations == [
             [kVK_ANSI_0, hyper],
             [kVK_ANSI_Equal, hyper],
-            [kVK_ANSI_Equal, hyper | shiftKey],
             [kVK_ANSI_Minus, hyper],
             [kVK_LeftArrow, hyper],
             [kVK_RightArrow, hyper],

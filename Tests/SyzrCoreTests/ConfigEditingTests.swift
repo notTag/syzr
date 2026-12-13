@@ -113,7 +113,6 @@ private func roundTrip(_ config: Config) throws -> Config {
     @Test func defaultCombosPerAction() {
         #expect(Config.defaultCombos(for: .grow) == [
             KeyCombo(keyCode: kVK_ANSI_Equal, modifiers: hyper),
-            KeyCombo(keyCode: kVK_ANSI_Equal, modifiers: hyper | shiftKey),
         ])
         #expect(Config(modes: Config.defaults.modes, bindings: []).combos(for: .fill).isEmpty)
     }

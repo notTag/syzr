@@ -69,3 +69,18 @@ and is written in three files. Change them together:
 - `docs/RELEASING.md` (the command above)
 
 Released versions keep opening the link they were built with, so keep it active in Stripe.
+
+## Publish to Cloudflare
+
+After `gh release create`, mirror the releases to the `syzr` Worker (static assets only):
+
+```sh
+mise run publish
+```
+
+`scripts/publish-cf.sh` downloads every GitHub release zip into `build/downloads`, points
+`/latest` at the newest one, and runs `npx wrangler deploy`. GitHub Releases stay the source of truth:
+each deploy replaces all assets, so a version deleted on GitHub disappears from Cloudflare too.
+
+Downloads: `https://syzr.<workers-subdomain>.workers.dev/SYZR-<version>.zip` and `/latest`.
+Needs `npx wrangler login` once. Each file must stay under the 25 MiB static asset limit.

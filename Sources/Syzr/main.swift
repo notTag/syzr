@@ -87,7 +87,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             log.error("Skipped \(duplicate.action.rawValue, privacy: .public) \"\(duplicate.source, privacy: .public)\": combo already bound")
         }
         let shortcuts = kept.map { binding in
-            HotKey(combo: binding.combo, name: binding.source, action: handler(for: binding.action))
+            HotKey(
+                combo: binding.combo,
+                name: binding.source,
+                repeatsWhileHeld: binding.action.repeatsWhileHeld,
+                action: handler(for: binding.action)
+            )
         }
         settings.unregisteredCombos = hotKeys.replaceAll(with: shortcuts)
     }

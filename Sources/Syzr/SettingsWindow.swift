@@ -3,12 +3,35 @@ import Carbon.HIToolbox
 import SwiftUI
 import SyzrCore
 
+enum SettingsSection: CaseIterable {
+    case general, keybindings, about
+
+    var title: String {
+        switch self {
+        case .general: return "General"
+        case .keybindings: return "Keybindings"
+        case .about: return "About"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .general: return "gearshape"
+        case .keybindings: return "keyboard"
+        case .about: return "info.circle"
+        }
+    }
+}
+
 final class SettingsModel: ObservableObject {
     struct Slot: Equatable {
         let action: HotKeyAction
         let index: Int?
     }
 
+    @Published var section = SettingsSection.keybindings {
+        didSet { stopRecording() }
+    }
     @Published var config = Config.defaults
     @Published var problem: ConfigProblem?
     @Published private(set) var saveError: String?
@@ -17,6 +40,7 @@ final class SettingsModel: ObservableObject {
     @Published private(set) var recordingProblem: String?
     @Published var infoTip = InfoTipState()
 
+    let loginItem = LoginItem.forRunningAppBundle()
     var save: (Config) throws -> Void = { _ in }
     var reload: () -> Void = {}
     var setHotKeysSuspended: (Bool) -> Void = { _ in }
@@ -117,9 +141,13 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     private var eventMonitor: Any?
 
     private lazy var window: NSWindow = {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))
+        let styleMask: NSWindow.StyleMask = [.titled, .closable]
+        let windowFrame = NSRect(x: 0, y: 0, width: 776, height: 620)
+        let contentSize = NSWindow.contentRect(forFrameRect: windowFrame, styleMask: styleMask).size
+        let settingsView = SettingsView(model: model).frame(width: contentSize.width, height: contentSize.height)
+        let window = NSWindow(contentViewController: NSHostingController(rootView: settingsView))
         window.title = "SYZR Settings"
-        window.styleMask = [.titled, .closable]
+        window.styleMask = styleMask
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.center()
@@ -138,11 +166,11 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     func show() {
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
-        window.makeFirstResponder(nil)
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
         model.reload()
+        model.loginItem?.refresh()
     }
 
     func windowDidResignKey(_ notification: Notification) {
@@ -184,6 +212,47 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
 private struct SettingsView: View {
     @ObservedObject var model: SettingsModel
+    @FocusState private var sidebarIsFocused: Bool
+
+    private var selectedSection: SwiftUI.Binding<SettingsSection?> {
+        SwiftUI.Binding(get: { model.section }, set: { model.section = $0 ?? model.section })
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            List(SettingsSection.allCases, id: \.self, selection: selectedSection) { section in
+                Label(section.title, systemImage: section.symbolName)
+            }
+            .listStyle(.sidebar)
+            .focused($sidebarIsFocused)
+            .onAppear { sidebarIsFocused = true }
+            .frame(width: 215)
+            Divider()
+            selectedPane.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    @ViewBuilder
+    private var selectedPane: some View {
+        switch model.section {
+        case .general: GeneralPane(model: model)
+        case .keybindings: KeybindingsPane(model: model)
+        case .about: AboutPane()
+        }
+    }
+}
+
+extension View {
+    func settingsCard() -> some View {
+        let outline = RoundedRectangle(cornerRadius: 8)
+        return background(outline.fill(Color(nsColor: .controlBackgroundColor)))
+            .clipShape(outline)
+            .overlay(outline.stroke(Color(nsColor: .separatorColor)))
+    }
+}
+
+private struct KeybindingsPane: View {
+    @ObservedObject var model: SettingsModel
     @State private var confirmingResetAll = false
 
     var body: some View {
@@ -210,16 +279,13 @@ private struct SettingsView: View {
                             }
                         }
                     }
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .controlBackgroundColor)))
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(nsColor: .separatorColor)))
                 }
-                .frame(height: 460)
+                .settingsCard()
                 .presentsInfoTips(from: model)
             }
             .padding(20)
             Divider()
             HStack {
-                Button("Open Config…") { ConfigFile.open() }
                 Spacer()
                 Button("Reset All to Defaults…") { confirmingResetAll = true }
                     .disabled(model.isReadOnly)
@@ -227,7 +293,6 @@ private struct SettingsView: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
         }
-        .frame(width: 560)
         .confirmationDialog("Reset all shortcuts to the defaults?", isPresented: $confirmingResetAll) {
             Button("Reset All", role: .destructive) { model.resetAll() }
         } message: {
@@ -236,14 +301,19 @@ private struct SettingsView: View {
     }
 }
 
-private struct ProblemBanner: View {
+struct ProblemBanner: View {
     let problem: ConfigProblem
     let reload: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label(problem.title, systemImage: "exclamationmark.triangle.fill").font(.headline)
-            Text(problem.detail).font(.callout)
+            Label {
+                Text(problem.title)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
+            }
+            .font(.headline)
+            Text(problem.detail).font(.callout.monospaced())
             Text("Shortcuts are read-only until config.json is fixed.").font(.callout).foregroundStyle(.secondary)
             HStack {
                 Button("Open Config…") { ConfigFile.open() }

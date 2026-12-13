@@ -21,7 +21,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let launchProblem = loadConfig()
         statusMenu = StatusMenu(
             modes: activeConfig.modes,
-            reloadConfig: { [unowned self] in reloadConfig() },
             openSettings: { [unowned self] in settingsWindow.show() }
         )
         statusMenu.configProblem = launchProblem

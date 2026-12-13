@@ -17,8 +17,12 @@ The secure timestamp needs a network connection. Offline, use `SYZR_SIGN_IDENTIT
 | `SYZR_SIGN_IDENTITY` unset | First `Developer ID Application` identity, else ad-hoc with a warning |
 | `SYZR_SIGN_IDENTITY=-` | Ad-hoc signing (the Accessibility grant resets every build) |
 | `SYZR_SIGN_IDENTITY=<name or hash>` | That identity |
+| `SYZR_SUPPORT_URL` | Page that Support SYZR… opens (default: the live link in `StatusMenu.swift`) |
 | `SYZR_VERSION` | `CFBundleShortVersionString` (default `1.0`) |
 | `SYZR_ARCHS` | Space-separated architectures (default: this Mac's; `release.sh` uses `arm64 x86_64`) |
+
+To test payments locally, put `SYZR_SUPPORT_URL=<stripe-sandbox-link>` in `.env` at the root of the checkout
+and run `scripts/bundle.sh`. Git ignores `.env`, and `release.sh` passes its own link, so `.env` is not read for releases.
 
 `CFBundleVersion` is the commit count (`git rev-list --count HEAD`).
 
@@ -52,5 +56,16 @@ and writes `build/SYZR-<version>.zip`. If notarization is rejected it prints the
 It does not publish. It prints the command to run after you check the build:
 
 ```sh
-gh release create v1.1.0 build/SYZR-1.1.0.zip --target <commit> --title "SYZR 1.1.0" --generate-notes
+gh release create v1.1.0 build/SYZR-1.1.0.zip --target <commit> --title "SYZR 1.1.0" --notes "SYZR is free. If it helps you, you can pay what you want to support it: [Support SYZR](https://buy.stripe.com/REPLACE_WITH_LIVE_LINK)" --generate-notes
 ```
+
+`release.sh` refuses to release while its link is the placeholder or a Stripe test link (ticket #20 adds the live one).
+
+The support text appears above the generated notes. Its Stripe Payment Link must be live, not test mode,
+and is written in three files. Change them together:
+
+- `Sources/Syzr/StatusMenu.swift` (Support SYZR… menu item)
+- `scripts/release.sh` (printed publish command)
+- `docs/RELEASING.md` (the command above)
+
+Released versions keep opening the link they were built with, so keep it active in Stripe.

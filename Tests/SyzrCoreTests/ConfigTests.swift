@@ -57,10 +57,9 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
         #expect(combos(Config.defaultJSON)[.extendUp] == [KeyCombo(keyCode: kVK_UpArrow, modifiers: hyper)])
     }
 
-    @Test func oldConfigWithoutExtendUpLeavesItUnbound() throws {
-        let json = #"{"bindings": {"fullHeight": ["ctrl+option+cmd+h"]}}"#
-        let bindings = try parse(json).get().bindings
-        #expect(bindings.map(\.action) == [.fullHeight])
+    @Test func oldConfigWithoutExtendUpGetsItsDefault() {
+        let bound = combos(#"{"bindings": {"fullHeight": ["ctrl+option+cmd+h"]}}"#)
+        #expect(bound[.extendUp] == [KeyCombo(keyCode: kVK_UpArrow, modifiers: hyper)])
     }
 
     @Test func customExtendUpReplacesDefault() {
@@ -76,8 +75,7 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
 
     @Test func acceptsExtendDownActionName() {
         let bound = combos(#"{"bindings": {"extendDown": ["ctrl+down"]}}"#)
-        #expect(bound[.extendDown]?.count == 1)
-        #expect(bound.count == 1)
+        #expect(bound[.extendDown] == [KeyCombo(keyCode: kVK_DownArrow, modifiers: controlKey)])
     }
 
     @Test func bindsDisplayMoves() {
@@ -87,13 +85,16 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
     }
 
     @Test func emptyObjectUsesDefaults() throws {
-        #expect(try parse("{}").get() == Config.defaults)
+        let config = try parse("{}").get()
+        #expect(config.modes == Config.defaults.modes)
+        #expect(config.bindings == Config.defaults.bindings)
+        #expect(config.defaultedActions == Set(HotKeyAction.allCases))
     }
 
     @Test func missingModesKeepsDefaultModes() throws {
         let config = try parse(#"{"bindings": {}}"#).get()
         #expect(config.modes == Config.defaults.modes)
-        #expect(config.bindings.isEmpty)
+        #expect(config.bindings == Config.defaults.bindings)
     }
 
     @Test func extendLeftIsDistinctFromMoveLeft() {
@@ -102,9 +103,9 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
         #expect(kept.contains { $0.action == .moveLeft && $0.combo == KeyCombo(keyCode: kVK_LeftArrow, modifiers: hyper) })
     }
 
-    @Test func configWithoutExtendLeftLeavesItUnbound() {
+    @Test func configWithoutExtendLeftGetsItsDefault() {
         let bound = combos(#"{"bindings": {"moveLeft": ["ctrl+option+cmd+left"]}}"#)
-        #expect(bound[.extendLeft] == nil)
+        #expect(bound[.extendLeft] == [KeyCombo(keyCode: kVK_LeftArrow, modifiers: hyper | shiftKey)])
         #expect(bound[.moveLeft]?.count == 1)
     }
 
@@ -114,9 +115,9 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
         #expect(kept.contains { $0.action == .moveRight && $0.combo == KeyCombo(keyCode: kVK_RightArrow, modifiers: hyper) })
     }
 
-    @Test func configWithoutExtendRightLeavesItUnbound() {
+    @Test func configWithoutExtendRightGetsItsDefault() {
         let bound = combos(#"{"bindings": {"moveRight": ["ctrl+option+cmd+right"]}}"#)
-        #expect(bound[.extendRight] == nil)
+        #expect(bound[.extendRight] == [KeyCombo(keyCode: kVK_RightArrow, modifiers: hyper | shiftKey)])
         #expect(bound[.moveRight]?.count == 1)
     }
 
@@ -124,6 +125,47 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
         let config = try parse(#"{"modes": [3, 33, 50]}"#).get()
         #expect(config.modes.percents == [3, 33, 50])
         #expect(config.bindings == Config.defaults.bindings)
+    }
+}
+
+@Suite struct MissingActions {
+    static let originalSevenJSON = #"""
+    {"bindings": {
+      "cycleMode": ["ctrl+option+cmd+0"],
+      "grow": ["ctrl+option+cmd+="],
+      "shrink": ["ctrl+option+cmd+-"],
+      "moveLeft": ["ctrl+option+cmd+left"],
+      "moveRight": ["ctrl+option+cmd+right"],
+      "fill": ["ctrl+option+cmd+f"],
+      "fullHeight": ["ctrl+option+cmd+h"]
+    }}
+    """#
+
+    @Test func originalSevenConfigBindsEveryAction() throws {
+        let config = try parse(Self.originalSevenJSON).get()
+        let boundActions = Set(config.bindings.map(\.action))
+        #expect(boundActions == Set(HotKeyAction.allCases))
+        #expect(config.combos(for: .restore) == Config.defaultCombos(for: .restore))
+        #expect(config.defaultedActions.contains(.center))
+        #expect(!config.defaultedActions.contains(.grow))
+    }
+
+    @Test func emptyArrayStaysUnbound() throws {
+        let config = try parse(#"{"bindings": {"center": []}}"#).get()
+        #expect(config.combos(for: .center).isEmpty)
+        #expect(!config.defaultedActions.contains(.center))
+    }
+
+    @Test func explicitCombosAreKeptExactly() throws {
+        let config = try parse(#"{"bindings": {"moveLeft": ["ctrl+option+cmd+j"]}}"#).get()
+        #expect(config.combos(for: .moveLeft) == [KeyCombo(keyCode: kVK_ANSI_J, modifiers: hyper)])
+    }
+
+    @Test func explicitBindingBeatsClashingDefault() throws {
+        let config = try parse(#"{"bindings": {"cycleMode": ["ctrl+option+cmd+return"]}}"#).get()
+        #expect(config.combos(for: .cycleMode) == [KeyCombo(keyCode: kVK_Return, modifiers: hyper)])
+        #expect(config.combos(for: .restore).isEmpty)
+        #expect(config.uniqueBindings().duplicates.isEmpty)
     }
 }
 
@@ -161,10 +203,10 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
         #expect(combos(#"{"bindings": {"fill": ["cmd+cmd+f"]}}"#)[.fill] == [KeyCombo(keyCode: kVK_ANSI_F, modifiers: cmdKey)])
     }
 
-    @Test func missingOrEmptyActionIsUnbound() {
+    @Test func emptyActionIsUnboundAndMissingActionIsDefaulted() {
         let bound = combos(#"{"bindings": {"grow": ["cmd+="], "fill": []}}"#)
         #expect(bound[.fill] == nil)
-        #expect(bound[.shrink] == nil)
+        #expect(bound[.shrink] == Config.defaultCombos(for: .shrink))
         #expect(bound[.grow]?.count == 1)
     }
 
@@ -201,9 +243,8 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
 
 @Suite struct DuplicateCombos {
     @Test func firstInActionOrderWins() throws {
-        let config = try parse(#"{"bindings": {"shrink": ["cmd+="], "grow": ["cmd+="], "fill": ["cmd+f"]}}"#).get()
-        let (kept, duplicates) = config.uniqueBindings()
-        #expect(kept.map(\.action) == [.grow, .fill])
+        let config = try parse(#"{"bindings": {"shrink": ["cmd+="], "grow": ["cmd+="]}}"#).get()
+        let duplicates = config.uniqueBindings().duplicates
         #expect(duplicates.map(\.action) == [.shrink])
     }
 

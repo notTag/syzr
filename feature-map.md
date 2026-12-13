@@ -23,6 +23,8 @@
 - `~/Library/Application Support/SYZR/config.json`, written with defaults on first launch — `Sources/Syzr/ConfigFile.swift`
 - Parse + validate modes and bindings — `Sources/SyzrCore/Config.swift`, `Sources/SyzrCore/KeyCombo.swift`
 - Duplicate combos: first in action order wins — `Sources/SyzrCore/Config.swift`
+- Missing action → its default combos, in memory only; `"action": []` = unbound; default clashing with an explicit binding dropped — #13 — `Config.parseBindings` in `Sources/SyzrCore/Config.swift`
+- Settings save keeps defaulted actions missing, writes cleared ones as `[]` — #13 — `Config.defaultedActions`, `Sources/SyzrCore/ConfigEditing.swift`
 
 ## Build and release — #5
 - Bundle + Developer ID signing, ad-hoc fallback — `scripts/bundle.sh`
@@ -36,7 +38,7 @@
 - ⌃⌥⌘↩ (`restore`, `enter` = `return` alias) puts the focused window back to its frame from before SYZR first touched it — `Sources/Syzr/FocusedWindow.swift`, `Sources/Syzr/main.swift`
 - In-memory store, one frame per window, first save wins, taken on restore, closed windows pruned — `Sources/SyzrCore/OriginalFrames.swift`, held by `WindowMover`
 - Saved display gone → frame clamped onto the window's current screen — `Displays.fit` in `Sources/SyzrCore/Displays.swift`
-- Existing config.json files get no restore hotkey until `"restore": ["ctrl+option+cmd+return"]` is added (missing action = unbound, per #3)
+- Existing config.json files get the restore hotkey automatically (missing action = default, #13)
 
 ## Settings window — #12, sidebar #15
 - Sidebar: General, Keybindings, About; opens on Keybindings, then keeps the last section until quit — `Sources/Syzr/SettingsWindow.swift`

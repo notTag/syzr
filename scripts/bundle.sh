@@ -3,12 +3,13 @@ set -eu
 
 cd "$(dirname "$0")/.."
 
-if [ -z "${SYZR_SUPPORT_URL:-}" ] && [ -f .env ]; then
-  . ./.env
-fi
+support_url_from_env_file() {
+  [ ! -f .env ] || . ./.env
+  echo "${SYZR_SUPPORT_URL:-}"
+}
 
 app="build/SYZR.app"
-support_url="${SYZR_SUPPORT_URL:-}"
+support_url="${SYZR_SUPPORT_URL:-$(support_url_from_env_file)}"
 architectures="${SYZR_ARCHS:-$(uname -m)}"
 version="${SYZR_VERSION:-1.0}"
 build_number="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
@@ -38,10 +39,10 @@ cat > "$app/Contents/Info.plist" <<PLIST
 	<key>CFBundleVersion</key><string>$build_number</string>
 	<key>LSMinimumSystemVersion</key><string>13.0</string>
 	<key>LSUIElement</key><true/>
-	<key>SyzrSupportURL</key><string>$support_url</string>
 </dict>
 </plist>
 PLIST
+plutil -insert SyzrSupportURL -string "$support_url" "$app/Contents/Info.plist"
 
 first_developer_id_hash() {
   security find-identity -v -p codesigning \

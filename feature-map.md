@@ -38,6 +38,7 @@
 - Existing config.json files get no restore hotkey until `"restore": ["ctrl+option+cmd+return"]` is added (missing action = unbound, per #3)
 
 ## Settings window — #12, sidebar #15
+- Visual design (layout, glass, cards, components, colors): `DESIGN.md` — #25
 - Sidebar: General, Keybindings, About; opens on Keybindings, then keeps the last section until quit — `Sources/Syzr/SettingsWindow.swift`
 - General: Open Config…, Reload Config with a "Reloaded" confirmation, config error banner — `Sources/Syzr/GeneralPane.swift`
 - General: Launch at Login toggle, state from `SMAppService.mainApp.status`, re-read when the window becomes key, hidden outside an app bundle — #2 — `Sources/Syzr/LoginItem.swift`, `Sources/Syzr/GeneralPane.swift`

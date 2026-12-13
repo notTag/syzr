@@ -12,7 +12,9 @@ struct ConfigProblem {
 final class StatusMenu: NSObject, NSMenuDelegate {
     private static let modeKey = "mode"
     private static let accessibilitySettings = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
-    private static let supportPage = URL(string: "https://buy.stripe.com/REPLACE_WITH_LIVE_LINK")!
+    private static let liveSupportPage = URL(string: "https://buy.stripe.com/REPLACE_WITH_LIVE_LINK")!
+    private static let bundledSupportLink = Bundle.main.object(forInfoDictionaryKey: "SyzrSupportURL") as? String
+    private static let supportPage = bundledSupportLink.flatMap { URL(string: $0) } ?? liveSupportPage
     private static let loginItemLog = Logger(subsystem: "com.syzr.app", category: "loginItem")
     private static let runsAsAppBundle = Bundle.main.bundleURL.pathExtension == "app"
 

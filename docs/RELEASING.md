@@ -17,8 +17,12 @@ The secure timestamp needs a network connection. Offline, use `SYZR_SIGN_IDENTIT
 | `SYZR_SIGN_IDENTITY` unset | First `Developer ID Application` identity, else ad-hoc with a warning |
 | `SYZR_SIGN_IDENTITY=-` | Ad-hoc signing (the Accessibility grant resets every build) |
 | `SYZR_SIGN_IDENTITY=<name or hash>` | That identity |
+| `SYZR_SUPPORT_URL` | Page that Support SYZR… opens (default: the live link in `StatusMenu.swift`) |
 | `SYZR_VERSION` | `CFBundleShortVersionString` (default `1.0`) |
 | `SYZR_ARCHS` | Space-separated architectures (default: this Mac's; `release.sh` uses `arm64 x86_64`) |
+
+To test payments locally, put `SYZR_SUPPORT_URL=<stripe-sandbox-link>` in `.env` at the root of the checkout
+and run `scripts/bundle.sh`. Git ignores `.env`, and `release.sh` passes its own link, so `.env` is not read for releases.
 
 `CFBundleVersion` is the commit count (`git rev-list --count HEAD`).
 

@@ -25,7 +25,8 @@ if ! $dry_run; then
   [ -z "$existing_tag" ] || fail "tag v$version already exists on origin; pick a new version"
 fi
 
-SYZR_VERSION="$version" SYZR_ARCHS="arm64 x86_64" scripts/bundle.sh
+support_link="https://buy.stripe.com/REPLACE_WITH_LIVE_LINK"
+SYZR_SUPPORT_URL="$support_link" SYZR_VERSION="$version" SYZR_ARCHS="arm64 x86_64" scripts/bundle.sh
 
 app="build/SYZR.app"
 upload_zip="build/SYZR-$version-notarize.zip"
@@ -65,7 +66,6 @@ spctl --assess --type execute -vv "$app" 2>&1 | tee /dev/stderr \
 
 ditto -c -k --keepParent "$app" "$release_zip"
 
-support_link="https://buy.stripe.com/REPLACE_WITH_LIVE_LINK"
 support_notes="SYZR is free. If it helps you, you can pay what you want to support it: [Support SYZR]($support_link)"
 
 echo

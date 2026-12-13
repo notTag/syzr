@@ -59,6 +59,8 @@ It does not publish. It prints the command to run after you check the build:
 gh release create v1.1.0 build/SYZR-1.1.0.zip --target <commit> --title "SYZR 1.1.0" --notes "SYZR is free. If it helps you, you can pay what you want to support it: [Support SYZR](https://buy.stripe.com/REPLACE_WITH_LIVE_LINK)" --generate-notes
 ```
 
+`release.sh` refuses to release while its link is the placeholder or a Stripe test link (ticket #20 adds the live one).
+
 The support text appears above the generated notes. Its Stripe Payment Link must be live, not test mode,
 and is written in three files. Change them together:
 

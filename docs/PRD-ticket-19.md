@@ -34,7 +34,7 @@ This is a way to say thanks, not a revenue plan.
 | Maximum amount | Stripe's default ($10,000) | No reason to change it. A mistyped amount can be refunded. |
 | Payment method | Stripe Payment Link, "Customers choose what to pay" | No SDK, server, webhook or key in the app. |
 | Where in the app? | The menu only, even after #15 adds an About section | One place is enough, and About in #15 excludes links. |
-| Link not created yet | The PR does not merge until the live link is in the code | Simpler than code that hides the item when the link is missing. |
+| Link not created yet | Merge with a placeholder and test with a Stripe sandbox link in `.env`. `release.sh` refuses to release until ticket #20 adds the live link | Going live waits on the owner. Nothing is published yet, so no user sees the placeholder. |
 | Tracking | None. The app opens the plain link with no added parameters | Nothing identifies the user or their install to Stripe. |
 
 ## 5. How it works
@@ -84,11 +84,11 @@ This is a way to say thanks, not a revenue plan.
 9. `feature-map.md` lists the menu item and the release note link.
 10. `scripts/test.sh` still passes. No new unit test is needed: there is no logic to test.
 
-**Manual check before merge:** run the bundled app, click the item, and confirm 2 and 3 on the page.
-Confirm it is a live page, not a test-mode one. Paste the printed `gh` command after `echo` to check
+**Manual check, on the sandbox for #19 and on the live page for #20:** run the bundled app, click the item, and confirm 2 and 3 on the page.
+For #20, confirm it is a live page, not a test-mode one. Paste the printed `gh` command after `echo` to check
 its quoting without publishing.
 
-## 7. Owner setup (blocks merge, not Design or the start of Development)
+## 7. Owner setup (moved to ticket #20, blocks the first release)
 
 1. Activate a Stripe account for live payments.
 2. Choose the public business name and support email. Stripe shows them to people who pay.
@@ -96,7 +96,7 @@ its quoting without publishing.
    The page content did not load for the ticket or this PRD, so this is **not verified**.
 4. In the Dashboard, create a Payment Link with "Customers choose what to pay", using §5.2 and the
    amounts in §4.
-5. Add the live link to ticket #19. The link is public and safe to commit. API keys are not, and
+5. Add the live link to ticket #20. The link is public and safe to commit. API keys are not, and
    SYZR needs none.
 
 ## 8. Risks

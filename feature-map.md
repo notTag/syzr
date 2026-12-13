@@ -26,7 +26,7 @@
 ## Build and release — #5
 - Bundle + Developer ID signing, ad-hoc fallback — `scripts/bundle.sh`
 - `.env` `SYZR_SUPPORT_URL` points local bundles at the Stripe sandbox; releases ignore it — #19 — `scripts/bundle.sh`
-- Notarized, stapled universal release zip — `scripts/release.sh`
+- Notarized, stapled universal release zip; refuses a placeholder or test support link — `scripts/release.sh`
 - Notary setup + release steps — `docs/RELEASING.md`
 - Support link above the generated release notes — #19 — `scripts/release.sh`, `docs/RELEASING.md`
 

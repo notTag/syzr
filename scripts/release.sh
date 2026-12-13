@@ -18,14 +18,17 @@ echo "$version" | grep -Eqx '[0-9]+(\.[0-9]+){0,2}' || fail "version must look l
 
 cd "$(dirname "$0")/.."
 commit="$(git rev-parse HEAD)"
+support_link="https://buy.stripe.com/REPLACE_WITH_LIVE_LINK"
 if ! $dry_run; then
+  case "$support_link" in
+    *REPLACE_WITH_LIVE_LINK* | */test_*) fail "support_link is not a live Stripe Payment Link; see docs/RELEASING.md" ;;
+  esac
   [ -z "$(git status --porcelain)" ] || fail "working tree is dirty; commit or stash first"
   [ -n "$(git branch --remotes --contains "$commit")" ] || fail "commit $commit is not pushed; push it first"
   existing_tag="$(git ls-remote --tags origin "refs/tags/v$version")"
   [ -z "$existing_tag" ] || fail "tag v$version already exists on origin; pick a new version"
 fi
 
-support_link="https://buy.stripe.com/REPLACE_WITH_LIVE_LINK"
 SYZR_SUPPORT_URL="$support_link" SYZR_VERSION="$version" SYZR_ARCHS="arm64 x86_64" scripts/bundle.sh
 
 app="build/SYZR.app"

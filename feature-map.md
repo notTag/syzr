@@ -41,6 +41,7 @@
 - Existing config.json files without `restore` get its default ⌃⌥⌘↩ in memory (missing action = default, `[]` = off, per #13/#22) — `Config.parseBindings` in `Sources/SyzrCore/Config.swift`
 
 ## Settings window — #12, sidebar #15
+- Visual design (layout, glass, cards, components, colors): `DESIGN.md` — #25
 - Sidebar: General, Keybindings, About; opens on Keybindings, then keeps the last section until quit — `Sources/Syzr/SettingsWindow.swift`
 - General: Open Config…, Reload Config with a "Reloaded" confirmation, config error banner — `Sources/Syzr/GeneralPane.swift`
 - General: Shortcut repeat interval field + stepper, applies on next press — #27 — `Sources/Syzr/GeneralPane.swift`

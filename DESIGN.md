@@ -4,7 +4,7 @@ How the Settings window looks and is built. Build a new pane from this file alon
 source of truth if the two ever disagree. Menu bar dropdown is a plain system `NSMenu` and is out of
 scope.
 
-![Settings on macOS 26, light: General, broken config, Keybindings, About](docs/screenshots/ticket-15-settings-sidebar.png)
+![Settings on macOS 26, light: General, General with broken config, Keybindings, About](docs/screenshots/ticket-15-settings-sidebar.png)
 
 ## 1. Window
 
@@ -54,12 +54,15 @@ from the system because the window uses standard AppKit/SwiftUI chrome.
 
 | Surface | macOS 26 | macOS 13–15 |
 |---|---|---|
-| Titlebar | System Liquid Glass | Standard titlebar |
-| Sidebar `List(.sidebar)` | System glass, translucent, shows the desktop behind | Standard vibrant sidebar material |
+| Titlebar | System macOS 26 titlebar (larger window corner radius) | Standard titlebar |
+| Sidebar `List(.sidebar)` | System sidebar material: flat gray, edge-to-edge, not the floating glass panel | Standard vibrant sidebar material |
 | Push buttons, switches | System glass controls | Standard Aqua controls |
 | Pane background | Opaque window background | Same |
 | Cards, `ComboField`, `InfoBubble`, `ProblemBanner` | Opaque system colors we draw | Same |
 
+- The sidebar is a bare `List` in an `HStack`, not a `NavigationSplitView`, so macOS 26 does not
+  draw it as a floating Liquid Glass panel. Getting that look means moving to
+  `NavigationSplitView`; that's a redesign ticket, not a fill or material added here.
 - Minimum target `.macOS(.v13)` (`Package.swift`). No code branches on OS version.
 - Glass needs a macOS 26 build **and** the macOS 26 SDK. A build from an older SDK runs on macOS 26
   with the pre-26 look: not a bug in SYZR.

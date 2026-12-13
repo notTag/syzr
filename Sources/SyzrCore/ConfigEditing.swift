@@ -27,6 +27,8 @@ extension HotKeyAction {
             return "Moves only the top edge up, by the current mode percentage of the screen height. The bottom edge stays put. Stops at the top of the usable screen."
         case .extendDown:
             return "Moves only the bottom edge down, by the current mode percentage of the screen height. The top edge stays put. Stops at the bottom of the usable screen."
+        case .extendRight:
+            return "Moves only the right edge outward, by the current mode percentage of the screen width. The left edge stays put. Stops at the edge of the screen."
         case .fill:
             return "Makes the window cover the whole usable screen. The menu bar and Dock stay visible, and no separate Space is created."
         case .fullHeight:

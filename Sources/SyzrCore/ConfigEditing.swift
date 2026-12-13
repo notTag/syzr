@@ -2,6 +2,7 @@ import Foundation
 
 extension HotKeyAction {
     public var label: String {
+        if self == .fill { return "Fullscreen" }
         let spacedWords = rawValue.reduce(into: "") { text, character in
             text += character.isUppercase ? " " + character.lowercased() : String(character)
         }

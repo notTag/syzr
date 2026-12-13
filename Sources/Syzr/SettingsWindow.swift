@@ -38,6 +38,7 @@ final class SettingsModel: ObservableObject {
     @Published var unregisteredCombos: Set<KeyCombo> = []
     @Published private(set) var recordingSlot: Slot?
     @Published private(set) var recordingProblem: String?
+    @Published var infoTip = InfoTipState()
 
     let loginItem = LoginItem.forRunningAppBundle()
     var save: (Config) throws -> Void = { _ in }
@@ -174,6 +175,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
     func windowDidResignKey(_ notification: Notification) {
         model.stopRecording()
+        model.infoTip.dismiss()
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -182,12 +184,21 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     }
 
     private func intercept(_ event: NSEvent) -> NSEvent? {
-        guard model.recordingSlot != nil else { return event }
+        guard model.recordingSlot != nil else { return dismissInfoTip(with: event) }
         guard event.type == .keyDown else {
             model.stopRecording()
             return event
         }
         model.record(keyCode: Int(event.keyCode), modifiers: Self.carbonModifiers(event.modifierFlags))
+        return nil
+    }
+
+    private func dismissInfoTip(with event: NSEvent) -> NSEvent? {
+        let isPlainEscape = event.type == .keyDown
+            && Int(event.keyCode) == kVK_Escape
+            && Self.carbonModifiers(event.modifierFlags) == 0
+        guard isPlainEscape, model.infoTip.visibleAction != nil, event.window === window else { return event }
+        model.infoTip.dismiss()
         return nil
     }
 
@@ -260,15 +271,17 @@ private struct KeybindingsPane: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         ForEach(HotKeyAction.allCases, id: \.self) { action in
-                            if action != HotKeyAction.allCases.first {
-                                Divider()
+                            VStack(spacing: 0) {
+                                if action != HotKeyAction.allCases.first {
+                                    Divider()
+                                }
+                                ActionRow(model: model, action: action)
                             }
-                            ActionRow(model: model, action: action)
                         }
                     }
-                    .disabled(model.isReadOnly)
                 }
                 .settingsCard()
+                .presentsInfoTips(from: model)
             }
             .padding(20)
             Divider()
@@ -330,7 +343,11 @@ private struct ActionRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Text(action.label).padding(.top, 3)
+            HStack(spacing: 6) {
+                Text(action.label)
+                InfoIcon(model: model, action: action)
+            }
+            .padding(.top, 3)
             Spacer()
             VStack(alignment: .trailing, spacing: 6) {
                 if combos.isEmpty {
@@ -344,10 +361,11 @@ private struct ActionRow: View {
                     }
                 }
             }
+            .disabled(model.isReadOnly)
             Button("Reset") { model.setCombos(defaultCombos, for: action) }
                 .buttonStyle(.plain)
                 .foregroundStyle(isDefault ? Color.secondary : Color.accentColor)
-                .disabled(isDefault)
+                .disabled(isDefault || model.isReadOnly)
                 .padding(.top, 3)
         }
         .padding(.horizontal, 16)

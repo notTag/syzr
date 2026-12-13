@@ -48,6 +48,7 @@
 - Info icon after each action name; hover or keyboard focus explains the action, Esc closes (#14) — `Sources/Syzr/InfoTip.swift`, `Sources/SyzrCore/InfoTipState.swift`, text in `Sources/SyzrCore/ConfigEditing.swift`
 - Labels, duplicate notes, config serializer — `Sources/SyzrCore/ConfigEditing.swift`
 - Shortcut symbols and canonical text — `Sources/SyzrCore/KeyCombo.swift`
+- Modifier legend (⌃ Control, ⌥ Option, ⇧ Shift, ⌘ Command) under the shortcuts card — #24 — `Sources/Syzr/SettingsWindow.swift`
 - Atomic save to `config.json`, then reload; read-only while the file is broken — `Sources/Syzr/ConfigFile.swift`, `Sources/Syzr/main.swift`
 
 ## Dev tooling — #6

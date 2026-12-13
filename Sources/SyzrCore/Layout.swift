@@ -7,13 +7,13 @@ public enum WindowAction: CaseIterable, Sendable {
 public enum Layout {
     public static let minWidth: CGFloat = 200
     public static let justifiedTolerance: CGFloat = 2
-    public static let centerWidthFraction: CGFloat = 0.52
 
     public static func frame(
         after action: WindowAction,
         window: CGRect,
         screen: CGRect,
-        stepPercent: Int
+        stepPercent: Int,
+        centerWidthPercent: Int
     ) -> CGRect {
         let fitted = fitHorizontally(window, in: screen)
         let step = (screen.width * CGFloat(stepPercent) / 100).rounded()
@@ -28,7 +28,7 @@ public enum Layout {
         case .extendRight: result = extendRight(fitted, in: screen, by: step)
         case .fill: result = screen
         case .fullHeight: result = fullHeight(window, in: screen)
-        case .center: result = centerColumn(in: screen)
+        case .center: result = centerColumn(in: screen, widthPercent: centerWidthPercent)
         case .extendUp: result = extendUp(window, in: screen, by: verticalStep)
         case .extendDown: result = extendDown(window, in: screen, by: verticalStep)
         }
@@ -121,8 +121,8 @@ public enum Layout {
         CGRect(x: window.minX, y: screen.minY, width: window.width, height: screen.height)
     }
 
-    static func centerColumn(in screen: CGRect) -> CGRect {
-        let width = (screen.width * centerWidthFraction).rounded()
+    static func centerColumn(in screen: CGRect, widthPercent: Int) -> CGRect {
+        let width = (screen.width * CGFloat(widthPercent) / 100).rounded()
         let x = centeredX(width: width, in: screen)
         return CGRect(x: x, y: screen.minY, width: width, height: screen.height)
     }

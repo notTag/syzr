@@ -1,4 +1,5 @@
 import SwiftUI
+import SyzrCore
 
 struct GeneralPane: View {
     @ObservedObject var model: SettingsModel
@@ -12,6 +13,10 @@ struct GeneralPane: View {
             }
             if let loginItem = model.loginItem {
                 LaunchAtLoginRow(loginItem: loginItem).settingsCard()
+            }
+            CenterWidthRow(model: model).settingsCard()
+            if let saveError = model.saveError {
+                Text(saveError).foregroundStyle(.red)
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text("Configuration file").font(.headline)
@@ -32,6 +37,7 @@ struct GeneralPane: View {
             Spacer()
         }
         .padding(20)
+        .presentsInfoTips(from: model)
         .task(id: reloadConfirmation) { await dismissReloadConfirmation() }
     }
 
@@ -61,6 +67,31 @@ private struct LaunchAtLoginRow: View {
     }
 }
 
+private struct CenterWidthRow: View {
+    @ObservedObject var model: SettingsModel
+
+    private var centerWidth: SwiftUI.Binding<Int> {
+        SwiftUI.Binding(get: { model.config.centerWidth }, set: model.setCenterWidth)
+    }
+
+    var body: some View {
+        SettingRow(title: "Center width", detail: "Width the Center shortcut uses.") {
+            InfoIcon(model: model, action: .center)
+        } control: {
+            HStack(spacing: 6) {
+                TextField("Center width", value: centerWidth, format: .number)
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 48)
+                Text("%")
+                Stepper("Center width", value: centerWidth, in: Config.centerWidthRange)
+                    .labelsHidden()
+            }
+            .disabled(model.isReadOnly)
+        }
+    }
+}
+
 private struct ReloadedLabel: View {
     var body: some View {
         HStack(spacing: 4) {
@@ -70,15 +101,19 @@ private struct ReloadedLabel: View {
     }
 }
 
-private struct SettingRow<Control: View>: View {
+private struct SettingRow<TitleAccessory: View, Control: View>: View {
     let title: String
     let detail: String
+    @ViewBuilder let titleAccessory: TitleAccessory
     @ViewBuilder let control: Control
 
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+                HStack(spacing: 6) {
+                    Text(title)
+                    titleAccessory
+                }
                 Text(detail).font(.callout).foregroundStyle(.secondary)
             }
             Spacer()
@@ -86,5 +121,11 @@ private struct SettingRow<Control: View>: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
+    }
+}
+
+extension SettingRow where TitleAccessory == EmptyView {
+    init(title: String, detail: String, @ViewBuilder control: () -> Control) {
+        self.init(title: title, detail: detail, titleAccessory: { EmptyView() }, control: control)
     }
 }

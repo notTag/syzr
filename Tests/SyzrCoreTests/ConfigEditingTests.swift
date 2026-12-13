@@ -128,16 +128,33 @@ private func roundTrip(_ config: Config) throws -> Config {
     }
 }
 
+@Suite struct CenterWidthEditing {
+    private let wide = Config.defaults.withCenterWidth(70)
+
+    @Test func roundTripKeepsCenterWidth() throws {
+        #expect(try roundTrip(wide).centerWidth == 70)
+    }
+
+    @Test func withCenterWidthChangesOnlyCenterWidth() {
+        #expect(wide.modes == Config.defaults.modes)
+        #expect(wide.bindings == Config.defaults.bindings)
+    }
+
+    @Test func bindingEditsKeepCenterWidth() {
+        #expect(wide.replacingCombos([], for: .grow).centerWidth == 70)
+        #expect(wide.resettingBindings().centerWidth == 70)
+    }
+}
+
 @Suite struct ActionExplanations {
     @Test func everyActionHasItsOwnExplanation() {
-        let explanations = HotKeyAction.allCases.map(\.explanation)
+        let explanations = HotKeyAction.allCases.map { $0.explanation(centerWidth: 52) }
         #expect(explanations.allSatisfy { !$0.isEmpty })
         #expect(Set(explanations).count == explanations.count)
     }
 
-    @Test func centerExplanationMatchesLayout() {
-        let centerPercent = Int((Layout.centerWidthFraction * 100).rounded())
-        #expect(HotKeyAction.center.explanation.contains("\(centerPercent)%"))
+    @Test func centerExplanationShowsConfiguredWidth() {
+        #expect(HotKeyAction.center.explanation(centerWidth: 70).contains("70%"))
     }
 }
 

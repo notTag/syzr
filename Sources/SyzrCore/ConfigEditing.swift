@@ -9,7 +9,7 @@ extension HotKeyAction {
         return spacedWords.prefix(1).uppercased() + spacedWords.dropFirst()
     }
 
-    public var explanation: String {
+    public func explanation(centerWidth: Int) -> String {
         switch self {
         case .cycleMode:
             return "Switches to the next mode, then back to the first. The mode is the percentage in the menu bar. It sets how far the Grow, Shrink and Extend shortcuts change a window each time."
@@ -34,7 +34,7 @@ extension HotKeyAction {
         case .fullHeight:
             return "Makes the window as tall as the usable screen. Its width and left-to-right position stay the same."
         case .center:
-            return "Centers the window at 52% of the screen width and full height."
+            return "Centers the window at \(centerWidth)% of the screen width and full height."
         case .displayNext:
             return "Sends the window to the next display, going left to right and then back to the first. It keeps its relative size and position. Does nothing with one display."
         case .displayPrevious:
@@ -54,9 +54,10 @@ extension Binding {
 extension Config {
     private static let notActiveNote = "Not active: duplicate"
 
-    init(modes: ModeList, bindings: [Binding]) {
+    init(modes: ModeList, bindings: [Binding], centerWidth: Int = defaultCenterWidth) {
         self.modes = modes
         self.bindings = bindings
+        self.centerWidth = centerWidth
     }
 
     public static func defaultCombos(for action: HotKeyAction) -> [KeyCombo] {
@@ -75,11 +76,15 @@ extension Config {
         let reordered = HotKeyAction.allCases.flatMap { candidate in
             candidate == action ? replacement : bindings(for: candidate)
         }
-        return Config(modes: modes, bindings: reordered)
+        return Config(modes: modes, bindings: reordered, centerWidth: centerWidth)
     }
 
     public func resettingBindings() -> Config {
-        Config(modes: modes, bindings: Self.defaults.bindings)
+        Config(modes: modes, bindings: Self.defaults.bindings, centerWidth: centerWidth)
+    }
+
+    public func withCenterWidth(_ percent: Int) -> Config {
+        Config(modes: modes, bindings: bindings, centerWidth: percent)
     }
 
     public func duplicateNote(forBindingAt index: Int) -> String? {
@@ -93,7 +98,8 @@ extension Config {
 
     public func serialized() -> Data {
         let modesLine = "  \"modes\": [" + modes.percents.map(String.init).joined(separator: ", ") + "],"
-        let lines = ["{", modesLine, bindingsBlock(), "}", ""]
+        let centerWidthLine = "  \"centerWidth\": \(centerWidth),"
+        let lines = ["{", modesLine, centerWidthLine, bindingsBlock(), "}", ""]
         return Data(lines.joined(separator: "\n").utf8)
     }
 

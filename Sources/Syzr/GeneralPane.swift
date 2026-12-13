@@ -92,6 +92,7 @@ private struct RepeatIntervalRow: View {
 private struct CenterWidthRow: View {
     @ObservedObject var model: SettingsModel
     @State private var typedWidth = Config.defaultCenterWidth
+    @FocusState private var isEditingWidth: Bool
 
     private var centerWidth: SwiftUI.Binding<Int> {
         SwiftUI.Binding(get: { model.config.centerWidth }, set: model.setCenterWidth)
@@ -111,8 +112,10 @@ private struct CenterWidthRow: View {
                 TextField("Center width", value: $typedWidth, format: .number)
                     .labelsHidden()
                     .onAppear { typedWidth = model.config.centerWidth }
+                    .focused($isEditingWidth)
+                    .onSubmit(saveTypedWidth)
+                    .onChange(of: isEditingWidth) { if !$0 { saveTypedWidth() } }
                     .onChange(of: model.config.centerWidth) { typedWidth = $0 }
-                    .onChange(of: typedWidth) { _ in saveTypedWidth() }
                     .multilineTextAlignment(.trailing)
                     .frame(width: 48)
                 Text("%")

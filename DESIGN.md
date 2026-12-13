@@ -180,9 +180,13 @@ Under a `ComboField`, `VStack(alignment: .trailing, spacing: 2)`, text `.caption
 Spacing inside a Keybindings row: `HStack(alignment: .top, spacing: 12)`; title and Reset get
 `.padding(.top, 3)` to line up with the first field; stacked fields use spacing 6.
 
-## 6. Color semantics
+## 6. Theme and color semantics
 
-System colors only, so light and dark work with no extra code.
+SYZR's theme system is the macOS appearance: no custom theme, palette or app-level appearance
+override. Light/dark comes from System Settings → Appearance, and `Color.accentColor` follows the
+user's accent color. Semantic `NSColor`s resolve per appearance on their own; the one explicit
+branch is `InfoBubble`, which reads `@Environment(\.colorScheme)` to pick its fill. A new pane
+needs no theme code: use the colors below and check both appearances.
 
 | Meaning | Color |
 |---|---|

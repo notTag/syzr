@@ -10,7 +10,7 @@
   "extendRight": "Moves only the right edge outward, by the current mode percentage of the screen width. The left edge stays put. Stops at the edge of the screen.",
   "fill": "Makes the window cover the whole usable screen. The menu bar and Dock stay visible, and no separate Space is created.",
   "fullHeight": "Makes the window as tall as the usable screen. Its width and left-to-right position stay the same.",
-  "center": "Centers the window at 52% of the screen width and full height.",
+  "center": "Centers the window at {centerWidth}% of the screen width and full height.",
   "displayNext": "Sends the window to the next display, going left to right and then back to the first. It keeps its relative size and position. Does nothing with one display.",
   "displayPrevious": "Sends the window to the previous display, going right to left and then around to the last. It keeps its relative size and position. Does nothing with one display.",
   "restore": "Puts the window back to the size and position it had before SYZR first changed it. Does nothing if SYZR hasn't changed it since the last restore."

@@ -26,10 +26,15 @@ public struct Config: Equatable, Sendable {
     public let modes: ModeList
     public let bindings: [Binding]
     public let defaultedActions: Set<HotKeyAction>
+    public let centerWidth: Int
+
+    public static let centerWidthRange = 10...100
+    public static let defaultCenterWidth = 52
 
     public static let defaultJSON = """
     {
       "modes": [1, 2, 5, 10, 25],
+      "centerWidth": 52,
       "bindings": {
         "cycleMode":       ["ctrl+option+cmd+0"],
         "grow":            ["ctrl+option+cmd+="],
@@ -77,7 +82,7 @@ public struct Config: Equatable, Sendable {
         return (kept, duplicates)
     }
 
-    private static let topLevelKeys: Set<String> = ["modes", "bindings"]
+    private static let topLevelKeys: Set<String> = ["modes", "centerWidth", "bindings"]
 
     private static func jsonObject(from data: Data) throws -> [String: Any] {
         let parsed: Any
@@ -101,6 +106,14 @@ public struct Config: Equatable, Sendable {
         let parsedBindings = try root["bindings"].map(Self.parseBindings)
         bindings = parsedBindings?.bindings ?? Self.defaults.bindings
         defaultedActions = parsedBindings?.defaultedActions ?? Set(HotKeyAction.allCases)
+        centerWidth = try root["centerWidth"].map(Self.parseCenterWidth) ?? Self.defaultCenterWidth
+    }
+
+    private static func parseCenterWidth(_ value: Any) throws -> Int {
+        guard let percent = exactInteger(value), centerWidthRange.contains(percent) else {
+            throw ConfigError("must be an integer from \(centerWidthRange.lowerBound) to \(centerWidthRange.upperBound)").at("centerWidth")
+        }
+        return percent
     }
 
     private static func parseModes(_ value: Any) throws -> ModeList {

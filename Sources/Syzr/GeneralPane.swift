@@ -15,6 +15,10 @@ struct GeneralPane: View {
                 LaunchAtLoginRow(loginItem: loginItem).settingsCard()
             }
             RepeatIntervalRow(seconds: $model.repeatInterval).settingsCard()
+            CenterWidthRow(model: model).settingsCard()
+            if let saveError = model.saveError {
+                Text(saveError).foregroundStyle(.red)
+            }
             VStack(alignment: .leading, spacing: 8) {
                 Text("Configuration file").font(.headline)
                 VStack(spacing: 0) {
@@ -34,6 +38,7 @@ struct GeneralPane: View {
             Spacer()
         }
         .padding(20)
+        .presentsInfoTips(from: model)
         .task(id: reloadConfirmation) { await dismissReloadConfirmation() }
     }
 
@@ -84,6 +89,44 @@ private struct RepeatIntervalRow: View {
     }
 }
 
+private struct CenterWidthRow: View {
+    @ObservedObject var model: SettingsModel
+    @State private var typedWidth = Config.defaultCenterWidth
+    @FocusState private var isEditingWidth: Bool
+
+    private var centerWidth: SwiftUI.Binding<Int> {
+        SwiftUI.Binding(get: { model.config.centerWidth }, set: model.setCenterWidth)
+    }
+
+    private func saveTypedWidth() {
+        guard typedWidth != model.config.centerWidth else { return }
+        model.setCenterWidth(typedWidth)
+        typedWidth = model.config.centerWidth
+    }
+
+    var body: some View {
+        SettingRow(title: "Center width", detail: "Width the Center shortcut uses.") {
+            InfoIcon(model: model, action: .center)
+        } control: {
+            HStack(spacing: 6) {
+                TextField("Center width", value: $typedWidth, format: .number)
+                    .labelsHidden()
+                    .onAppear { typedWidth = model.config.centerWidth }
+                    .focused($isEditingWidth)
+                    .onSubmit(saveTypedWidth)
+                    .onChange(of: isEditingWidth) { if !$0 { saveTypedWidth() } }
+                    .onChange(of: model.config.centerWidth) { typedWidth = $0 }
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 48)
+                Text("%")
+                Stepper("Center width", value: centerWidth, in: Config.centerWidthRange)
+                    .labelsHidden()
+            }
+            .disabled(model.isReadOnly)
+        }
+    }
+}
+
 private struct ReloadedLabel: View {
     var body: some View {
         HStack(spacing: 4) {
@@ -93,15 +136,19 @@ private struct ReloadedLabel: View {
     }
 }
 
-private struct SettingRow<Control: View>: View {
+private struct SettingRow<TitleAccessory: View, Control: View>: View {
     let title: String
     let detail: String
+    @ViewBuilder let titleAccessory: TitleAccessory
     @ViewBuilder let control: Control
 
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+                HStack(spacing: 6) {
+                    Text(title)
+                    titleAccessory
+                }
                 Text(detail).font(.callout).foregroundStyle(.secondary)
             }
             Spacer()
@@ -109,5 +156,11 @@ private struct SettingRow<Control: View>: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
+    }
+}
+
+extension SettingRow where TitleAccessory == EmptyView {
+    init(title: String, detail: String, @ViewBuilder control: () -> Control) {
+        self.init(title: title, detail: detail, titleAccessory: { EmptyView() }, control: control)
     }
 }

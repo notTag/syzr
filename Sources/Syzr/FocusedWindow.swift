@@ -73,11 +73,17 @@ enum WindowMover {
     private static let displayChangeSettleTime: TimeInterval = 0.1
     private static var originalFrames = OriginalFrames<AXUIElement>()
 
-    static func perform(_ action: WindowAction, stepPercent: Int) {
+    static func perform(_ action: WindowAction, stepPercent: Int, centerWidthPercent: Int) {
         guard let placement = WindowPlacement.current() else { return }
         defer { pruneClosedWindows() }
         let screen = placement.visibleFrame
-        let target = Layout.frame(after: action, window: placement.frame, screen: screen, stepPercent: stepPercent)
+        let target = Layout.frame(
+            after: action,
+            window: placement.frame,
+            screen: screen,
+            stepPercent: stepPercent,
+            centerWidthPercent: centerWidthPercent
+        )
         let accessibilityTarget = saveOriginalAndMove(placement, to: target)
         if action == .center {
             recenterIfWidthRefused(placement.window, target: accessibilityTarget, screen: screen)

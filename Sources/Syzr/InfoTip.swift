@@ -24,6 +24,10 @@ struct InfoIcon: View {
         windowActivity == .key && model.infoTip.visibleAction == action
     }
 
+    private var explanation: String {
+        action.explanation(centerWidth: model.config.centerWidth)
+    }
+
     var body: some View {
         Button {} label: {
             Image(systemName: "info.circle")
@@ -36,9 +40,9 @@ struct InfoIcon: View {
         .onHover { model.infoTip.setHovered($0, for: action) }
         .onChange(of: isFocused) { model.infoTip.setFocused($0, for: action) }
         .accessibilityLabel("About \(action.label)")
-        .accessibilityValue(action.explanation)
+        .accessibilityValue(explanation)
         .anchorPreference(key: VisibleTipKey.self, value: .bounds) { iconBounds in
-            isShowingTip ? VisibleTip(text: action.explanation, iconBounds: iconBounds) : nil
+            isShowingTip ? VisibleTip(text: explanation, iconBounds: iconBounds) : nil
         }
     }
 }

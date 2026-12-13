@@ -11,7 +11,7 @@
 
 ## Global hotkeys — #1, rebindable #3
 - Registration + reload — `Sources/Syzr/HotKeys.swift`, `Sources/Syzr/main.swift`
-- Defaults (⌃⌥⌘): 0 cycle mode, = grow, - shrink, ← → move, ⇧← extend left #11, ⇧→ extend right #16, F fullscreen (label only, config key stays `fill`) #18 — `HotKeyAction.label` in `Sources/SyzrCore/ConfigEditing.swift`, H full height, C center column (52% width, full height) #9, ↑ extend up #7 — `Sources/SyzrCore/Config.swift`
+- Defaults (⌃⌥⌘): 0 cycle mode, = grow, - shrink, ← → move, ⇧← extend left #11, ⇧→ extend right #16, F fullscreen (label only, config key stays `fill`) #18 — `HotKeyAction.label` in `Sources/SyzrCore/ConfigEditing.swift`, H full height, C center column (Center width setting, default 52%, full height) #9 #26, ↑ extend up #7 — `Sources/SyzrCore/Config.swift`
 - ⌃⌥⌘↓ extend down: top fixed, bottom grows one mode step of screen height, stops at the Dock (ticket #8)
 - Send to next / previous display (⌃⌥⌘] / ⌃⌥⌘[), left → right with wrap, keeps relative frame — #4 — `Sources/SyzrCore/Displays.swift`, `Sources/Syzr/FocusedWindow.swift`
 - Window math — `Sources/SyzrCore/Layout.swift`
@@ -41,10 +41,12 @@
 - Existing config.json files without `restore` get its default ⌃⌥⌘↩ in memory (missing action = default, `[]` = off, per #13/#22) — `Config.parseBindings` in `Sources/SyzrCore/Config.swift`
 
 ## Settings window — #12, sidebar #15
+- Visual design (layout, glass, cards, components, colors): `DESIGN.md` — #25
 - Sidebar: General, Keybindings, About; opens on Keybindings, then keeps the last section until quit — `Sources/Syzr/SettingsWindow.swift`
 - General: Open Config…, Reload Config with a "Reloaded" confirmation, config error banner — `Sources/Syzr/GeneralPane.swift`
 - General: Shortcut repeat interval field + stepper, applies on next press — #27 — `Sources/Syzr/GeneralPane.swift`
 - General: Launch at Login toggle, state from `SMAppService.mainApp.status`, re-read when the window becomes key, hidden outside an app bundle — #2 — `Sources/Syzr/LoginItem.swift`, `Sources/Syzr/GeneralPane.swift`
+- General: Center width (10–100%, field + stepper, saved as `centerWidth` in config.json, used by ⌃⌥⌘C) — #26 — `Sources/Syzr/GeneralPane.swift`, `Sources/SyzrCore/Layout.swift`
 - About: version from the app bundle (`Development build` outside one), description — `Sources/Syzr/AboutPane.swift`
 - Keybindings: every action's shortcuts — `Sources/Syzr/SettingsWindow.swift`
 - Rows follow `HotKeyAction` case order, Extend actions together — #17 — `Sources/SyzrCore/Config.swift`

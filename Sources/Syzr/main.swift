@@ -118,7 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func run(_ action: WindowAction) {
-        WindowMover.perform(action, stepPercent: statusMenu.percent)
+        WindowMover.perform(action, stepPercent: statusMenu.percent, centerWidthPercent: activeConfig.centerWidth)
     }
 }
 

@@ -135,6 +135,11 @@ private func roundTrip(_ config: Config) throws -> Config {
         #expect(Set(explanations).count == explanations.count)
     }
 
+    @Test func explanationKeysMatchActions() {
+        let actionNames = Set(HotKeyAction.allCases.map(\.rawValue))
+        #expect(Set(HotKeyAction.explanations.keys) == actionNames)
+    }
+
     @Test func centerExplanationMatchesLayout() {
         let centerPercent = Int((Layout.centerWidthFraction * 100).rounded())
         #expect(HotKeyAction.center.explanation.contains("\(centerPercent)%"))

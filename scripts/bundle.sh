@@ -15,15 +15,18 @@ version="${SYZR_VERSION:-1.0}"
 build_number="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 
 set --
+resource_bundle=""
 for architecture in $architectures; do
   triple="$architecture-apple-macosx13.0"
   swift build -c release --product Syzr --triple "$triple"
   binary_directory="$(swift build -c release --triple "$triple" --show-bin-path)"
   set -- "$@" "$binary_directory/Syzr"
+  resource_bundle="${resource_bundle:-$binary_directory/Syzr_SyzrCore.bundle}"
 done
 
 rm -rf "$app"
-mkdir -p "$app/Contents/MacOS"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp -R "$resource_bundle" "$app/Contents/Resources/"
 lipo -create "$@" -output "$app/Contents/MacOS/Syzr"
 
 cat > "$app/Contents/Info.plist" <<PLIST

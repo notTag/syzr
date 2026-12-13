@@ -31,7 +31,7 @@ public struct Config: Equatable, Sendable {
       "modes": [1, 2, 5, 10, 25],
       "bindings": {
         "cycleMode":       ["ctrl+option+cmd+0"],
-        "grow":            ["ctrl+option+cmd+=", "ctrl+option+cmd+shift+="],
+        "grow":            ["ctrl+option+cmd+="],
         "shrink":          ["ctrl+option+cmd+-"],
         "moveLeft":        ["ctrl+option+cmd+left"],
         "moveRight":       ["ctrl+option+cmd+right"],

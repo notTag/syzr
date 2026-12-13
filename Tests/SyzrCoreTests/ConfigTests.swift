@@ -35,15 +35,23 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
             [kVK_RightArrow, hyper],
             [kVK_LeftArrow, hyper | shiftKey],
             [kVK_RightArrow, hyper | shiftKey],
+            [kVK_UpArrow, hyper],
+            [kVK_DownArrow, hyper],
             [kVK_ANSI_F, hyper],
             [kVK_ANSI_H, hyper],
             [kVK_ANSI_C, hyper],
-            [kVK_UpArrow, hyper],
-            [kVK_DownArrow, hyper],
             [kVK_ANSI_RightBracket, hyper],
             [kVK_ANSI_LeftBracket, hyper],
             [kVK_Return, hyper],
         ])
+    }
+
+    @Test func extendActionsAreConsecutive() throws {
+        let actionNames = HotKeyAction.allCases.map(\.rawValue)
+        let extendNames = actionNames.filter { $0.hasPrefix("extend") }
+        let firstExtendIndex = try #require(actionNames.firstIndex { $0.hasPrefix("extend") })
+        let namesFromFirstExtend = actionNames[firstExtendIndex...]
+        #expect(namesFromFirstExtend.starts(with: extendNames))
     }
 
     @Test func bindsExtendUpToHyperUp() {

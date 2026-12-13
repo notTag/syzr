@@ -113,7 +113,6 @@ private func roundTrip(_ config: Config) throws -> Config {
     @Test func defaultCombosPerAction() {
         #expect(Config.defaultCombos(for: .grow) == [
             KeyCombo(keyCode: kVK_ANSI_Equal, modifiers: hyper),
-            KeyCombo(keyCode: kVK_ANSI_Equal, modifiers: hyper | shiftKey),
         ])
         #expect(Config(modes: Config.defaults.modes, bindings: []).combos(for: .fill).isEmpty)
     }
@@ -159,6 +158,11 @@ private func roundTrip(_ config: Config) throws -> Config {
         let explanations = HotKeyAction.allCases.map(\.explanation)
         #expect(explanations.allSatisfy { !$0.isEmpty })
         #expect(Set(explanations).count == explanations.count)
+    }
+
+    @Test func explanationKeysMatchActions() {
+        let actionNames = Set(HotKeyAction.allCases.map(\.rawValue))
+        #expect(Set(HotKeyAction.explanations.keys) == actionNames)
     }
 
     @Test func centerExplanationMatchesLayout() {

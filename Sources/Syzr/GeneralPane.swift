@@ -69,9 +69,16 @@ private struct LaunchAtLoginRow: View {
 
 private struct CenterWidthRow: View {
     @ObservedObject var model: SettingsModel
+    @State private var typedWidth = Config.defaultCenterWidth
 
     private var centerWidth: SwiftUI.Binding<Int> {
         SwiftUI.Binding(get: { model.config.centerWidth }, set: model.setCenterWidth)
+    }
+
+    private func saveTypedWidth() {
+        guard typedWidth != model.config.centerWidth else { return }
+        model.setCenterWidth(typedWidth)
+        typedWidth = model.config.centerWidth
     }
 
     var body: some View {
@@ -79,8 +86,11 @@ private struct CenterWidthRow: View {
             InfoIcon(model: model, action: .center)
         } control: {
             HStack(spacing: 6) {
-                TextField("Center width", value: centerWidth, format: .number)
+                TextField("Center width", value: $typedWidth, format: .number)
                     .labelsHidden()
+                    .onAppear { typedWidth = model.config.centerWidth }
+                    .onChange(of: model.config.centerWidth) { typedWidth = $0 }
+                    .onChange(of: typedWidth) { _ in saveTypedWidth() }
                     .multilineTextAlignment(.trailing)
                     .frame(width: 48)
                 Text("%")

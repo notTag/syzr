@@ -30,7 +30,10 @@ final class SettingsModel: ObservableObject {
     }
 
     @Published var section = SettingsSection.keybindings {
-        didSet { stopRecording() }
+        didSet {
+            stopRecording()
+            infoTip.dismiss()
+        }
     }
     @Published var config = Config.defaults
     @Published var problem: ConfigProblem?

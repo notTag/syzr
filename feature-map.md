@@ -6,6 +6,7 @@
 - Grant Accessibility… entry while untrusted — `Sources/Syzr/StatusMenu.swift`
 - Open Config…, Reload Config, "Config error — using …" entry — `Sources/Syzr/StatusMenu.swift`, `Sources/Syzr/main.swift`
 - Launch at Login checkbox, state from `SMAppService.mainApp.status`, hidden outside an app bundle — #2 — `Sources/Syzr/StatusMenu.swift`
+- Support SYZR… opens the Stripe pay-what-you-want page in the browser; optional, unlocks nothing — #19 — `Sources/Syzr/StatusMenu.swift`
 - Quit SYZR — `Sources/Syzr/StatusMenu.swift`
 
 ## Global hotkeys — #1, rebindable #3
@@ -24,8 +25,10 @@
 
 ## Build and release — #5
 - Bundle + Developer ID signing, ad-hoc fallback — `scripts/bundle.sh`
-- Notarized, stapled universal release zip — `scripts/release.sh`
+- `.env` `SYZR_SUPPORT_URL` points local bundles at the Stripe sandbox; releases ignore it — #19 — `scripts/bundle.sh`
+- Notarized, stapled universal release zip; refuses a placeholder or test support link — `scripts/release.sh`
 - Notary setup + release steps — `docs/RELEASING.md`
+- Support link above the generated release notes — #19 — `scripts/release.sh`, `docs/RELEASING.md`
 
 ## Restore original frame — #10
 - ⌃⌥⌘↩ (`restore`, `enter` = `return` alias) puts the focused window back to its frame from before SYZR first touched it — `Sources/Syzr/FocusedWindow.swift`, `Sources/Syzr/main.swift`
@@ -35,6 +38,7 @@
 
 ## Settings window — #12
 - Settings… (⌘,) opens one window listing every action's shortcuts — `Sources/Syzr/SettingsWindow.swift`, `Sources/Syzr/StatusMenu.swift`
+- Rows follow `HotKeyAction` case order, Extend actions together — #17 — `Sources/SyzrCore/Config.swift`
 - Record, add, remove, reset shortcuts; SYZR hotkeys suspended while recording — `Sources/Syzr/SettingsWindow.swift`
 - Info icon after each action name; hover or keyboard focus explains the action, Esc closes (#14) — `Sources/Syzr/InfoTip.swift`, `Sources/SyzrCore/InfoTipState.swift`, text in `Sources/SyzrCore/ConfigEditing.swift`
 - Labels, duplicate notes, config serializer — `Sources/SyzrCore/ConfigEditing.swift`

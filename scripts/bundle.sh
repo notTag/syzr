@@ -3,7 +3,13 @@ set -eu
 
 cd "$(dirname "$0")/.."
 
+support_url_from_env_file() {
+  [ ! -f .env ] || . ./.env
+  echo "${SYZR_SUPPORT_URL:-}"
+}
+
 app="build/SYZR.app"
+support_url="${SYZR_SUPPORT_URL:-$(support_url_from_env_file)}"
 architectures="${SYZR_ARCHS:-$(uname -m)}"
 version="${SYZR_VERSION:-1.0}"
 build_number="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
@@ -36,6 +42,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
+plutil -insert SyzrSupportURL -string "$support_url" "$app/Contents/Info.plist"
 
 first_developer_id_hash() {
   security find-identity -v -p codesigning \

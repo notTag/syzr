@@ -26,6 +26,30 @@ private func roundTrip(_ config: Config) throws -> Config {
         #expect(try roundTrip(config) == config)
     }
 
+    @Test func clearedActionIsWrittenAsEmptyArray() throws {
+        let config = Config.defaults.replacingCombos([], for: .center)
+        let text = String(decoding: config.serialized(), as: UTF8.self)
+        #expect(text.contains(#""center":"#) && text.contains("[]"))
+        #expect(try roundTrip(config).combos(for: .center).isEmpty)
+    }
+
+    @Test func defaultedActionsStayMissingUntilEdited() throws {
+        let config = try Config.parse(Data(#"{"bindings": {"grow": ["cmd+="]}}"#.utf8)).get()
+        let text = String(decoding: config.serialized(), as: UTF8.self)
+        #expect(!text.contains(#""center""#))
+        let edited = config.replacingCombos([], for: .center)
+        let editedText = String(decoding: edited.serialized(), as: UTF8.self)
+        #expect(editedText.contains(#""center""#))
+        #expect(!edited.defaultedActions.contains(.center))
+    }
+
+    @Test func defaultedActionsRoundTrip() throws {
+        let config = try Config.parse(Data(#"{"bindings": {"grow": ["cmd+="], "fill": []}}"#.utf8)).get()
+        let restored = try roundTrip(config)
+        #expect(restored == config)
+        #expect(restored.defaultedActions == config.defaultedActions)
+    }
+
     @Test func aliasedSourceSurvivesUnrelatedEdit() throws {
         let json = #"{"modes": [3, 50], "bindings": {"fill": ["alt+cmd+f"], "grow": ["cmd+\\"]}}"#
         let config = try Config.parse(Data(json.utf8)).get()
@@ -33,7 +57,9 @@ private func roundTrip(_ config: Config) throws -> Config {
         let restored = try roundTrip(edited)
         #expect(restored == edited)
         #expect(restored.modes.percents == [3, 50])
-        #expect(restored.bindings.map(\.source) == ["cmd+\\", "cmd+s", "alt+cmd+f"])
+        let explicitBindings = restored.bindings.filter { !restored.defaultedActions.contains($0.action) }
+        let explicitSources = explicitBindings.map(\.source)
+        #expect(explicitSources == ["cmd+\\", "cmd+s", "alt+cmd+f"])
     }
 }
 

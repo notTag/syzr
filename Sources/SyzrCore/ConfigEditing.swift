@@ -54,9 +54,10 @@ extension Binding {
 extension Config {
     private static let notActiveNote = "Not active: duplicate"
 
-    init(modes: ModeList, bindings: [Binding]) {
+    init(modes: ModeList, bindings: [Binding], defaultedActions: Set<HotKeyAction> = []) {
         self.modes = modes
         self.bindings = bindings
+        self.defaultedActions = defaultedActions
     }
 
     public static func defaultCombos(for action: HotKeyAction) -> [KeyCombo] {
@@ -75,7 +76,7 @@ extension Config {
         let reordered = HotKeyAction.allCases.flatMap { candidate in
             candidate == action ? replacement : bindings(for: candidate)
         }
-        return Config(modes: modes, bindings: reordered)
+        return Config(modes: modes, bindings: reordered, defaultedActions: defaultedActions.subtracting([action]))
     }
 
     public func resettingBindings() -> Config {
@@ -98,11 +99,11 @@ extension Config {
     }
 
     private func bindingsBlock() -> String {
-        let boundActions = HotKeyAction.allCases.filter { !bindings(for: $0).isEmpty }
-        guard !boundActions.isEmpty else { return "  \"bindings\": {}" }
-        let longestName = boundActions.map(\.rawValue.count).max() ?? 0
+        let explicitActions = HotKeyAction.allCases.filter { !defaultedActions.contains($0) }
+        guard !explicitActions.isEmpty else { return "  \"bindings\": {}" }
+        let longestName = explicitActions.map(\.rawValue.count).max() ?? 0
         let alignedKeyWidth = longestName + 4
-        let actionLines = boundActions.map { action in
+        let actionLines = explicitActions.map { action in
             let key = "\"\(action.rawValue)\":".padding(toLength: alignedKeyWidth, withPad: " ", startingAt: 0)
             let sources = bindings(for: action).map { Self.jsonString($0.source) }
             return "    " + key + "[" + sources.joined(separator: ", ") + "]"

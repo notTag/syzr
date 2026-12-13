@@ -25,6 +25,7 @@ public struct Binding: Equatable, Sendable {
 public struct Config: Equatable, Sendable {
     public let modes: ModeList
     public let bindings: [Binding]
+    public let defaultedActions: Set<HotKeyAction>
 
     public static let defaultJSON = """
     {
@@ -97,7 +98,9 @@ public struct Config: Equatable, Sendable {
             throw ConfigError("unknown key \"\(unknownKey)\"")
         }
         modes = try root["modes"].map(Self.parseModes) ?? Self.defaults.modes
-        bindings = try root["bindings"].map(Self.parseBindings) ?? Self.defaults.bindings
+        let parsedBindings = try root["bindings"].map(Self.parseBindings)
+        bindings = parsedBindings?.bindings ?? Self.defaults.bindings
+        defaultedActions = parsedBindings?.defaultedActions ?? Set(HotKeyAction.allCases)
     }
 
     private static func parseModes(_ value: Any) throws -> ModeList {
@@ -116,7 +119,7 @@ public struct Config: Equatable, Sendable {
         return modes
     }
 
-    private static func parseBindings(_ value: Any) throws -> [Binding] {
+    private static func parseBindings(_ value: Any) throws -> (bindings: [Binding], defaultedActions: Set<HotKeyAction>) {
         guard let bindingsByName = value as? [String: Any] else {
             throw ConfigError("must be an object").at("bindings")
         }
@@ -124,23 +127,40 @@ public struct Config: Equatable, Sendable {
         if let unknownName = Set(bindingsByName.keys).subtracting(knownNames).sorted().first {
             throw ConfigError("unknown action \"\(unknownName)\"").at("bindings")
         }
-        var bindings: [Binding] = []
+        var explicitBindings: [Binding] = []
+        var defaultedActions = Set<HotKeyAction>()
         for action in HotKeyAction.allCases {
-            guard let rawCombos = bindingsByName[action.rawValue] else { continue }
-            let path = "bindings.\(action.rawValue)"
-            guard let sources = rawCombos as? [String] else {
-                throw ConfigError("must be an array of strings").at(path)
+            guard let rawCombos = bindingsByName[action.rawValue] else {
+                defaultedActions.insert(action)
+                continue
             }
-            for (index, source) in sources.enumerated() {
-                do {
-                    let combo = try KeyCombo.parse(source)
-                    bindings.append(Binding(action: action, combo: combo, source: source))
-                } catch let error as ConfigError {
-                    throw error.at("\(path)[\(index)]")
-                }
+            explicitBindings += try parseCombos(rawCombos, for: action)
+        }
+        guard !defaultedActions.isEmpty else { return (explicitBindings, []) }
+        let explicitCombos = Set(explicitBindings.map(\.combo))
+        let filledDefaults = defaults.bindings.filter {
+            defaultedActions.contains($0.action) && !explicitCombos.contains($0.combo)
+        }
+        let merged = HotKeyAction.allCases.flatMap { action in
+            let candidates = defaultedActions.contains(action) ? filledDefaults : explicitBindings
+            return candidates.filter { $0.action == action }
+        }
+        return (merged, defaultedActions)
+    }
+
+    private static func parseCombos(_ rawCombos: Any, for action: HotKeyAction) throws -> [Binding] {
+        let path = "bindings.\(action.rawValue)"
+        guard let sources = rawCombos as? [String] else {
+            throw ConfigError("must be an array of strings").at(path)
+        }
+        return try sources.enumerated().map { index, source in
+            do {
+                let combo = try KeyCombo.parse(source)
+                return Binding(action: action, combo: combo, source: source)
+            } catch let error as ConfigError {
+                throw error.at("\(path)[\(index)]")
             }
         }
-        return bindings
     }
 
     private static func exactInteger(_ value: Any) -> Int? {

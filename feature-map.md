@@ -15,6 +15,7 @@
 - ⌃⌥⌘↓ extend down: top fixed, bottom grows one mode step of screen height, stops at the Dock (ticket #8)
 - Send to next / previous display (⌃⌥⌘] / ⌃⌥⌘[), left → right with wrap, keeps relative frame — #4 — `Sources/SyzrCore/Displays.swift`, `Sources/Syzr/FocusedWindow.swift`
 - Window math — `Sources/SyzrCore/Layout.swift`
+- Held move / grow / shrink / extend hotkeys repeat every `repeatInterval` seconds (UserDefaults, default 0.2, 0.05–2.0, step 0.05); other actions fire once per press — #27 — `Sources/Syzr/HotKeys.swift`, `Sources/SyzrCore/KeyRepeat.swift`
 - Focused window read/write via Accessibility — `Sources/Syzr/FocusedWindow.swift`
 - Screen resolution + AX/AppKit coordinate flip — `Sources/SyzrCore/Displays.swift`
 
@@ -22,6 +23,8 @@
 - `~/Library/Application Support/SYZR/config.json`, written with defaults on first launch — `Sources/Syzr/ConfigFile.swift`
 - Parse + validate modes and bindings — `Sources/SyzrCore/Config.swift`, `Sources/SyzrCore/KeyCombo.swift`
 - Duplicate combos: first in action order wins — `Sources/SyzrCore/Config.swift`
+- Missing action → its default combos, in memory only; `"action": []` = unbound; default clashing with an explicit binding dropped — #13 — `Config.parseBindings` in `Sources/SyzrCore/Config.swift`
+- Settings save keeps defaulted actions missing, writes cleared ones as `[]` — #13 — `Config.defaultedActions`, `Sources/SyzrCore/ConfigEditing.swift`
 
 ## Build and release — #5
 - Bundle + Developer ID signing, ad-hoc fallback — `scripts/bundle.sh`
@@ -35,18 +38,19 @@
 - ⌃⌥⌘↩ (`restore`, `enter` = `return` alias) puts the focused window back to its frame from before SYZR first touched it — `Sources/Syzr/FocusedWindow.swift`, `Sources/Syzr/main.swift`
 - In-memory store, one frame per window, first save wins, taken on restore, closed windows pruned — `Sources/SyzrCore/OriginalFrames.swift`, held by `WindowMover`
 - Saved display gone → frame clamped onto the window's current screen — `Displays.fit` in `Sources/SyzrCore/Displays.swift`
-- Existing config.json files get no restore hotkey until `"restore": ["ctrl+option+cmd+return"]` is added (missing action = unbound, per #3)
+- Existing config.json files without `restore` get its default ⌃⌥⌘↩ in memory (missing action = default, `[]` = off, per #13/#22) — `Config.parseBindings` in `Sources/SyzrCore/Config.swift`
 
 ## Settings window — #12, sidebar #15
 - Visual design (layout, glass, cards, components, colors): `DESIGN.md` — #25
 - Sidebar: General, Keybindings, About; opens on Keybindings, then keeps the last section until quit — `Sources/Syzr/SettingsWindow.swift`
 - General: Open Config…, Reload Config with a "Reloaded" confirmation, config error banner — `Sources/Syzr/GeneralPane.swift`
+- General: Shortcut repeat interval field + stepper, applies on next press — #27 — `Sources/Syzr/GeneralPane.swift`
 - General: Launch at Login toggle, state from `SMAppService.mainApp.status`, re-read when the window becomes key, hidden outside an app bundle — #2 — `Sources/Syzr/LoginItem.swift`, `Sources/Syzr/GeneralPane.swift`
 - About: version from the app bundle (`Development build` outside one), description — `Sources/Syzr/AboutPane.swift`
 - Keybindings: every action's shortcuts — `Sources/Syzr/SettingsWindow.swift`
 - Rows follow `HotKeyAction` case order, Extend actions together — #17 — `Sources/SyzrCore/Config.swift`
 - Record, add, remove, reset shortcuts; SYZR hotkeys suspended while recording, switching section cancels — `Sources/Syzr/SettingsWindow.swift`
-- Info icon after each action name; hover or keyboard focus explains the action, Esc closes (#14) — `Sources/Syzr/InfoTip.swift`, `Sources/SyzrCore/InfoTipState.swift`, text in `Sources/SyzrCore/ConfigEditing.swift`
+- Info icon after each action name; hover or keyboard focus explains the action, Esc closes (#14) — `Sources/Syzr/InfoTip.swift`, `Sources/SyzrCore/InfoTipState.swift`, text in `Sources/SyzrCore/Resources/ActionExplanations.json` (#21)
 - Labels, duplicate notes, config serializer — `Sources/SyzrCore/ConfigEditing.swift`
 - Shortcut symbols and canonical text — `Sources/SyzrCore/KeyCombo.swift`
 - Atomic save to `config.json`, then reload; read-only while the file is broken — `Sources/Syzr/ConfigFile.swift`, `Sources/Syzr/main.swift`

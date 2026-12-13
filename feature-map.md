@@ -11,7 +11,7 @@
 
 ## Global hotkeys — #1, rebindable #3
 - Registration + reload — `Sources/Syzr/HotKeys.swift`, `Sources/Syzr/main.swift`
-- Defaults (⌃⌥⌘): 0 cycle mode, = / + grow, - shrink, ← → move, ⇧← extend left #11, F fullscreen, H full height, C center column (52% width, full height) #9, ↑ extend up #7 — `Sources/SyzrCore/Config.swift`
+- Defaults (⌃⌥⌘): 0 cycle mode, = / + grow, - shrink, ← → move, ⇧← extend left #11, F fullscreen (label only, config key stays `fill`) #18 — `HotKeyAction.label` in `Sources/SyzrCore/ConfigEditing.swift`, H full height, C center column (52% width, full height) #9, ↑ extend up #7 — `Sources/SyzrCore/Config.swift`
 - ⌃⌥⌘↓ extend down: top fixed, bottom grows one mode step of screen height, stops at the Dock (ticket #8)
 - Send to next / previous display (⌃⌥⌘] / ⌃⌥⌘[), left → right with wrap, keeps relative frame — #4 — `Sources/SyzrCore/Displays.swift`, `Sources/Syzr/FocusedWindow.swift`
 - Window math — `Sources/SyzrCore/Layout.swift`
@@ -29,6 +29,7 @@
 - Notarized, stapled universal release zip; refuses a placeholder or test support link — `scripts/release.sh`
 - Notary setup + release steps — `docs/RELEASING.md`
 - Support link above the generated release notes — #19 — `scripts/release.sh`, `docs/RELEASING.md`
+- Cloudflare download mirror: every GitHub release zip on the `syzr` Worker, `/latest` redirect — `scripts/publish-cf.sh`, `wrangler.jsonc`
 
 ## Restore original frame — #10
 - ⌃⌥⌘↩ (`restore`, `enter` = `return` alias) puts the focused window back to its frame from before SYZR first touched it — `Sources/Syzr/FocusedWindow.swift`, `Sources/Syzr/main.swift`

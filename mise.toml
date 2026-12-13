@@ -12,6 +12,10 @@ run = "scripts/test.sh"
 description = "Release build → build/SYZR.app, Developer ID signed when available, else ad-hoc (scripts/bundle.sh)"
 run = "scripts/bundle.sh"
 
+[tasks.publish]
+description = "Mirror every GitHub release zip to the syzr Cloudflare Worker (scripts/publish-cf.sh)"
+run = "scripts/publish-cf.sh"
+
 [tasks.run]
 description = "Debug build, then launch .build/debug/Syzr in the foreground (Ctrl-C quits)"
 depends = ["build"]

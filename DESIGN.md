@@ -68,21 +68,36 @@ from the system because the window uses standard AppKit/SwiftUI chrome.
 
 ## 4. Pane anatomy
 
+Keybindings (title + subtitle, banner first, action bar):
+
 ```
 VStack(alignment: .leading, spacing: 0)
-  VStack(alignment: .leading, spacing: 16 | 12)   .padding(20)
+  VStack(alignment: .leading, spacing: 12)        .padding(20)
     ProblemBanner              (if config is broken)
     VStack(spacing: 2)
       Title      .headline
       Subtitle   .secondary
     Card       .settingsCard()
-  Divider()                                        (action bar, optional)
+  Divider()
   HStack { Spacer(); Button }  .padding(.horizontal, 20) .padding(.vertical, 12)
 ```
 
+General (title only, banner under it, no action bar):
+
+```
+VStack(alignment: .leading, spacing: 16)          .padding(20)
+  Title          .headline
+  ProblemBanner  (if config is broken)
+  Card           .settingsCard()
+  VStack(spacing: 8) { heading .headline; Card }
+  Spacer()
+```
+
 - Content padding: 20 on all sides.
-- Section title: `.font(.headline)`. Subtitle: default font, `.foregroundStyle(.secondary)`.
-- Title + subtitle group: `VStack(alignment: .leading, spacing: 2)`.
+- Section title: `.font(.headline)`. Subtitle (optional): default font, `.foregroundStyle(.secondary)`,
+  grouped with the title in `VStack(alignment: .leading, spacing: 2)`.
+- `ProblemBanner` placement differs today: above the title in Keybindings, below it in General.
+  New panes follow Keybindings (banner first) so the error is the first thing read.
 - Main stack spacing: 16 (General), 12 (Keybindings). Pick 16 for a form of separate cards, 12
   for one tall scrolling card.
 - Labeled group (heading over a card, e.g. General's "Configuration file"): `VStack` spacing 8.

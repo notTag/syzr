@@ -9,11 +9,11 @@ extension HotKeyAction {
         return spacedWords.prefix(1).uppercased() + spacedWords.dropFirst()
     }
 
-    public var explanation: String {
+    public func explanation(centerWidth: Int) -> String {
         guard let text = Self.explanations[rawValue] else {
             preconditionFailure("ActionExplanations.json has no key \(rawValue)")
         }
-        return text
+        return text.replacingOccurrences(of: "{centerWidth}", with: String(centerWidth))
     }
 
     static let explanations: [String: String] = {
@@ -40,10 +40,16 @@ extension Binding {
 extension Config {
     private static let notActiveNote = "Not active: duplicate"
 
-    init(modes: ModeList, bindings: [Binding], defaultedActions: Set<HotKeyAction> = []) {
+    init(
+        modes: ModeList,
+        bindings: [Binding],
+        defaultedActions: Set<HotKeyAction> = [],
+        centerWidth: Int = defaultCenterWidth
+    ) {
         self.modes = modes
         self.bindings = bindings
         self.defaultedActions = defaultedActions
+        self.centerWidth = centerWidth
     }
 
     public static func defaultCombos(for action: HotKeyAction) -> [KeyCombo] {
@@ -62,11 +68,20 @@ extension Config {
         let reordered = HotKeyAction.allCases.flatMap { candidate in
             candidate == action ? replacement : bindings(for: candidate)
         }
-        return Config(modes: modes, bindings: reordered, defaultedActions: defaultedActions.subtracting([action]))
+        return Config(
+            modes: modes,
+            bindings: reordered,
+            defaultedActions: defaultedActions.subtracting([action]),
+            centerWidth: centerWidth
+        )
     }
 
     public func resettingBindings() -> Config {
-        Config(modes: modes, bindings: Self.defaults.bindings)
+        Config(modes: modes, bindings: Self.defaults.bindings, centerWidth: centerWidth)
+    }
+
+    public func withCenterWidth(_ percent: Int) -> Config {
+        Config(modes: modes, bindings: bindings, defaultedActions: defaultedActions, centerWidth: percent)
     }
 
     public func duplicateNote(forBindingAt index: Int) -> String? {
@@ -80,7 +95,8 @@ extension Config {
 
     public func serialized() -> Data {
         let modesLine = "  \"modes\": [" + modes.percents.map(String.init).joined(separator: ", ") + "],"
-        let lines = ["{", modesLine, bindingsBlock(), "}", ""]
+        let centerWidthLine = "  \"centerWidth\": \(centerWidth),"
+        let lines = ["{", modesLine, centerWidthLine, bindingsBlock(), "}", ""]
         return Data(lines.joined(separator: "\n").utf8)
     }
 

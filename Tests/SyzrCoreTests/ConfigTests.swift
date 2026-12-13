@@ -261,3 +261,25 @@ private func combos(_ json: String) -> [HotKeyAction: [KeyCombo]] {
         #expect(Config.defaults.uniqueBindings().duplicates.isEmpty)
     }
 }
+
+@Suite struct CenterWidthParsing {
+    private let rangeError = "centerWidth: must be an integer from 10 to 100"
+
+    @Test func absentKeyUsesDefault() throws {
+        #expect(try parse(#"{"modes": [5]}"#).get().centerWidth == 52)
+    }
+
+    @Test func defaultJSONIsFiftyTwo() {
+        #expect(Config.defaults.centerWidth == 52)
+    }
+
+    @Test(arguments: [10, 70, 100])
+    func acceptsIntegersInRange(percent: Int) throws {
+        #expect(try parse(#"{"centerWidth": \#(percent)}"#).get().centerWidth == percent)
+    }
+
+    @Test(arguments: ["9", "101", "52.5", #""52""#, "true"])
+    func rejectsInvalidValues(raw: String) {
+        #expect(errorMessage(#"{"centerWidth": \#(raw)}"#) == rangeError)
+    }
+}

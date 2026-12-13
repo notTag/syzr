@@ -18,7 +18,7 @@ func horizontal(
     on display: CGRect = screen
 ) -> [CGFloat] {
     let start = CGRect(x: x, y: display.minY + windowY, width: width, height: windowHeight)
-    let result = Layout.frame(after: action, window: start, screen: display, stepPercent: stepPercent)
+    let result = Layout.frame(after: action, window: start, screen: display, stepPercent: stepPercent, centerWidthPercent: 52)
     return [result.minX, result.width]
 }
 
@@ -52,7 +52,7 @@ func horizontal(
     }
 
     @Test func keepsVerticalFrame() {
-        let result = Layout.frame(after: .grow, window: window(x: 300, width: 200), screen: screen, stepPercent: 10)
+        let result = Layout.frame(after: .grow, window: window(x: 300, width: 200), screen: screen, stepPercent: 10, centerWidthPercent: 52)
         #expect(result.minY == windowY)
         #expect(result.height == windowHeight)
     }
@@ -176,7 +176,7 @@ func horizontal(
     }
 
     @Test func keepsVerticalFrame() {
-        let result = Layout.frame(after: .extendLeft, window: window(x: 500, width: 300), screen: screen, stepPercent: 10)
+        let result = Layout.frame(after: .extendLeft, window: window(x: 500, width: 300), screen: screen, stepPercent: 10, centerWidthPercent: 52)
         #expect(result.minY == windowY)
         #expect(result.height == windowHeight)
     }
@@ -222,7 +222,7 @@ func horizontal(
     }
 
     @Test func keepsVerticalFrame() {
-        let result = Layout.frame(after: .extendRight, window: window(x: 200, width: 300), screen: screen, stepPercent: 10)
+        let result = Layout.frame(after: .extendRight, window: window(x: 200, width: 300), screen: screen, stepPercent: 10, centerWidthPercent: 52)
         #expect(result.minY == windowY)
         #expect(result.height == windowHeight)
     }
@@ -230,14 +230,14 @@ func horizontal(
 
 @Suite struct FillAndHeight {
     @Test func fillMatchesScreen() {
-        let result = Layout.frame(after: .fill, window: window(x: 123, width: 456), screen: screen, stepPercent: 10)
+        let result = Layout.frame(after: .fill, window: window(x: 123, width: 456), screen: screen, stepPercent: 10, centerWidthPercent: 52)
         #expect(result == screen)
     }
 
     @Test func fullHeightKeepsHorizontalFrame() {
         let display = CGRect(x: 80, y: 25, width: 1360, height: 850)
         let start = CGRect(x: 123, y: 300, width: 456, height: 200)
-        let result = Layout.frame(after: .fullHeight, window: start, screen: display, stepPercent: 10)
+        let result = Layout.frame(after: .fullHeight, window: start, screen: display, stepPercent: 10, centerWidthPercent: 52)
         #expect(result == CGRect(x: 123, y: 25, width: 456, height: 850))
     }
 }
@@ -295,7 +295,7 @@ func horizontal(
 @Suite struct Center {
     func centered(on display: CGRect) -> CGRect {
         let start = CGRect(x: display.minX + 10, y: display.minY + 10, width: 300, height: 200)
-        return Layout.frame(after: .center, window: start, screen: display, stepPercent: 25)
+        return Layout.frame(after: .center, window: start, screen: display, stepPercent: 25, centerWidthPercent: 52)
     }
 
     @Test func primaryScreen() {
@@ -310,8 +310,15 @@ func horizontal(
 
     @Test func ignoresStartingWindowAndStep() {
         let wideWindow = CGRect(x: 900, y: 300, width: 900, height: 100)
-        let result = Layout.frame(after: .center, window: wideWindow, screen: screen, stepPercent: 1)
+        let result = Layout.frame(after: .center, window: wideWindow, screen: screen, stepPercent: 1, centerWidthPercent: 52)
         #expect(result == centered(on: screen))
+    }
+
+    @Test func customWidth() {
+        let primary = CGRect(x: 0, y: 25, width: 1440, height: 875)
+        let start = CGRect(x: 10, y: 35, width: 300, height: 200)
+        let result = Layout.frame(after: .center, window: start, screen: primary, stepPercent: 25, centerWidthPercent: 70)
+        #expect(result == CGRect(x: 216, y: 25, width: 1008, height: 875))
     }
 
     @Test func refusedWidthStaysCenteredAndOnScreen() {
@@ -324,7 +331,7 @@ func horizontal(
 
 func extendUp(y: CGFloat, height: CGFloat, on display: CGRect = screen) -> [CGFloat] {
     let start = CGRect(x: display.minX + 300, y: display.minY + y, width: 400, height: height)
-    let result = Layout.frame(after: .extendUp, window: start, screen: display, stepPercent: 10)
+    let result = Layout.frame(after: .extendUp, window: start, screen: display, stepPercent: 10, centerWidthPercent: 52)
     #expect(result.minX == start.minX && result.width == start.width)
     return [result.minY - display.minY, result.height]
 }
@@ -361,7 +368,7 @@ func extendUp(y: CGFloat, height: CGFloat, on display: CGRect = screen) -> [CGFl
     let display = CGRect(x: 80, y: 25, width: 1360, height: 850)
 
     func extendDown(_ start: CGRect, stepPercent: Int = 10, on screen: CGRect) -> CGRect {
-        Layout.frame(after: .extendDown, window: start, screen: screen, stepPercent: stepPercent)
+        Layout.frame(after: .extendDown, window: start, screen: screen, stepPercent: stepPercent, centerWidthPercent: 52)
     }
 
     @Test func fullStepKeepsTopEdge() {

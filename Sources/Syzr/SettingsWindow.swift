@@ -30,7 +30,10 @@ final class SettingsModel: ObservableObject {
     }
 
     @Published var section = SettingsSection.keybindings {
-        didSet { stopRecording() }
+        didSet {
+            stopRecording()
+            infoTip.dismiss()
+        }
     }
     @Published var config = Config.defaults
     @Published var problem: ConfigProblem?
@@ -108,6 +111,12 @@ final class SettingsModel: ObservableObject {
 
     func resetAll() {
         applyToLatestConfig { $0.resettingBindings() }
+    }
+
+    func setCenterWidth(_ percent: Int) {
+        let range = Config.centerWidthRange
+        let clamped = min(max(percent, range.lowerBound), range.upperBound)
+        applyToLatestConfig { $0.withCenterWidth(clamped) }
     }
 
     private func applyToLatestConfig(_ edit: (Config) -> Config) {

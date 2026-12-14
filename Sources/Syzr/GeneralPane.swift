@@ -156,6 +156,7 @@ private struct SettingRow<TitleAccessory: View, Control: View>: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
+        .hoverHighlight()
     }
 }
 

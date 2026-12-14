@@ -260,6 +260,21 @@ extension View {
             .clipShape(outline)
             .overlay(outline.stroke(Color(nsColor: .separatorColor)))
     }
+
+    func hoverHighlight() -> some View {
+        modifier(HoverHighlight())
+    }
+}
+
+private struct HoverHighlight: ViewModifier {
+    @State private var isHovered = false
+
+    func body(content: Content) -> some View {
+        content
+            .background(isHovered ? Color.primary.opacity(0.05) : Color.clear)
+            .contentShape(Rectangle())
+            .onHover { isHovered = $0 }
+    }
 }
 
 private struct KeybindingsPane: View {
@@ -396,6 +411,7 @@ private struct ActionRow: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
+        .hoverHighlight()
     }
 
     @ViewBuilder

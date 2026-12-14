@@ -122,6 +122,9 @@ VStack(alignment: .leading, spacing: 16)          .padding(20)
 
 - Rows sit in `VStack(spacing: 0)` with a `Divider()` between rows, none before the first.
 - Each row is padded 16 horizontal × 10 vertical.
+- Every row ends with `.hoverHighlight()` after its padding: on pointer hover the whole row fills
+  `Color.primary.opacity(0.05)`, edge to edge inside the card, no animation. Pointer feedback only:
+  it also applies in read-only state, never uses the accent color, never means selection.
 - Long lists: put the row stack in a `ScrollView`, and apply `.settingsCard()` to the `ScrollView`.
 
 ### `SettingRow`
@@ -136,7 +139,7 @@ HStack(spacing: 12)
     detail                     .callout, .secondary
   Spacer()
   control                      Button, Toggle(.switch, labelsHidden), etc.
-.padding(.horizontal, 16) .padding(.vertical, 10)
+.padding(.horizontal, 16) .padding(.vertical, 10) .hoverHighlight()
 ```
 
 ## 5. Components

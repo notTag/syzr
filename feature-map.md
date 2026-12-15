@@ -6,7 +6,7 @@
 - Grant Accessibility… entry while untrusted — `Sources/Syzr/StatusMenu.swift`
 - "Config error — using …" entry while config.json is broken, opens the file — `Sources/Syzr/StatusMenu.swift`, `Sources/Syzr/main.swift`
 - Settings… (⌘,) — `Sources/Syzr/StatusMenu.swift`
-- Support SYZR… opens the Stripe pay-what-you-want page in the browser; optional, unlocks nothing — #19 — `Sources/Syzr/StatusMenu.swift`
+- Support SYZR… opens the live Stripe pay-what-you-want page ($10 suggested, $3 minimum, USD, one-time) in the browser; optional, unlocks nothing — #19, live link #20 — `Sources/Syzr/StatusMenu.swift`
 - Quit SYZR — `Sources/Syzr/StatusMenu.swift`
 
 ## Global hotkeys — #1, rebindable #3
@@ -30,7 +30,7 @@
 ## Build and release — #5
 - Bundle + Developer ID signing, ad-hoc fallback — `scripts/bundle.sh`
 - `.env` `SYZR_SUPPORT_URL` points local bundles at the Stripe sandbox; releases ignore it — #19 — `scripts/bundle.sh`
-- Notarized, stapled universal release zip; refuses a placeholder or test support link — `scripts/release.sh`
+- Notarized, stapled universal release zip; refuses a placeholder or test support link; ships the live link — #20 — `scripts/release.sh`
 - Notary setup + release steps — `docs/RELEASING.md`
 - Support link above the generated release notes — #19 — `scripts/release.sh`, `docs/RELEASING.md`
 - Cloudflare download mirror: every GitHub release zip on the `syzr` Worker, `/latest` redirect — `scripts/publish-cf.sh`, `wrangler.jsonc`

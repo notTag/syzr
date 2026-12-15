@@ -4,7 +4,7 @@ Branch: `t20-switch-support-syzr` · Worktree: `/Users/nicktag/Code/Projects/syz
 Status after PRD: → Development (no UI/UX change, so no Design pass).
 
 **Live Payment Link (owner, 2026-12-15):** `https://buy.stripe.com/00w7sL4pReJD4O207mgjC00` (id `plink_1UmoGaDUtna9y25Tntex3Uat`, the account's only active live link).
-Its amounts ($10 suggested, $3 minimum, USD, one-time) were not checked by the PRD agent: Stripe tools here reach only the sandbox. Development checks them on the live page (section 6).
+Amounts verified on the live page (2026-12-15): $10.00 filled in, $2 rejected with a $3.00 minimum, USD, one-time. Screenshot: `docs/screenshots/ticket-20-live-support-page.png`.
 
 ## 1. What we're building
 

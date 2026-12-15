@@ -12,7 +12,7 @@
 ## Global hotkeys — #1, rebindable #3
 - Registration + reload — `Sources/Syzr/HotKeys.swift`, `Sources/Syzr/main.swift`
 - Defaults (⌃⌥⌘): 0 cycle mode, = grow, - shrink, ← → move, ⇧← extend left #11, ⇧→ extend right #16, F fullscreen (label only, config key stays `fill`) #18 — `HotKeyAction.label` in `Sources/SyzrCore/ConfigEditing.swift`, H full height, C center column (Center width setting, default 52%, full height) #9 #26, ↑ extend up #7 — `Sources/SyzrCore/Config.swift`
-- ⌃⌥⌘↓ extend down: top fixed, bottom grows one mode step of screen height, stops at the Dock (ticket #8)
+- ⌃⌥⌘↓ extend down: top fixed, bottom grows one mode step of screen height, stops at the Dock — #8 — `Sources/SyzrCore/Layout.swift`, `Sources/SyzrCore/Config.swift`
 - Send to next / previous display (⌃⌥⌘] / ⌃⌥⌘[), left → right with wrap, keeps relative frame — #4 — `Sources/SyzrCore/Displays.swift`, `Sources/Syzr/FocusedWindow.swift`
 - Window math — `Sources/SyzrCore/Layout.swift`
 - Held move / grow / shrink / extend hotkeys repeat every `repeatInterval` seconds (UserDefaults, default 0.2, 0.05–2.0, step 0.05); other actions fire once per press — #27 — `Sources/Syzr/HotKeys.swift`, `Sources/SyzrCore/KeyRepeat.swift`
@@ -22,6 +22,7 @@
 ## Config file — #3
 - `~/Library/Application Support/SYZR/config.json`, written with defaults on first launch — `Sources/Syzr/ConfigFile.swift`
 - Parse + validate modes and bindings — `Sources/SyzrCore/Config.swift`, `Sources/SyzrCore/KeyCombo.swift`
+- Fresh install: every default binding active on first launch, no Settings visit needed — #22 — `Sources/Syzr/ConfigFile.swift`, `Sources/SyzrCore/Config.swift`
 - Duplicate combos: first in action order wins — `Sources/SyzrCore/Config.swift`
 - Missing action → its default combos, in memory only; `"action": []` = unbound; default clashing with an explicit binding dropped — #13 — `Config.parseBindings` in `Sources/SyzrCore/Config.swift`
 - Settings save keeps defaulted actions missing, writes cleared ones as `[]` — #13 — `Config.defaultedActions`, `Sources/SyzrCore/ConfigEditing.swift`

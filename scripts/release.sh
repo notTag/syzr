@@ -18,7 +18,7 @@ echo "$version" | grep -Eqx '[0-9]+(\.[0-9]+){0,2}' || fail "version must look l
 
 cd "$(dirname "$0")/.."
 commit="$(git rev-parse HEAD)"
-support_link="https://buy.stripe.com/REPLACE_WITH_LIVE_LINK"
+support_link="https://buy.stripe.com/00w7sL4pReJD4O207mgjC00"
 if ! $dry_run; then
   case "$support_link" in
     *REPLACE_WITH_LIVE_LINK* | */test_*) fail "support_link is not a live Stripe Payment Link; see docs/RELEASING.md" ;;

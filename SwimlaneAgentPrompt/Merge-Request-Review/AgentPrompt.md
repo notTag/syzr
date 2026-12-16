@@ -25,7 +25,7 @@
 - Merge:
 1. If the code-review passed and the security review passed and you deem the MR/PR worthy, approve it.
 2. Merge the branch into Main.
-- Post Merge:
+- Post Merge (always, right after the merge into main; cleanup is never deferred to a later lane and never needs asking):
 1. Move the ticket to "In Dev Env".
 2. git worktree remove <path>, or git worktree prune if the folder is already gone.
 3. git branch -d <branch> without asking.

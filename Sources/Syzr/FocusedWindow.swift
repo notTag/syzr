@@ -94,6 +94,9 @@ enum WindowMover {
         if action == .extendLeft {
             restoreRightEdgeIfWidthRefused(placement.window, target: accessibilityTarget)
         }
+        if action.isHorizontal {
+            placement.slideInside(screen)
+        }
     }
 
     static func sendToDisplay(step: Int) {

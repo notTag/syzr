@@ -2,6 +2,13 @@ import CoreGraphics
 
 public enum WindowAction: CaseIterable, Sendable {
     case grow, shrink, moveLeft, moveRight, extendLeft, extendRight, fill, fullHeight, center, extendUp, extendDown
+
+    public var isHorizontal: Bool {
+        switch self {
+        case .extendUp, .extendDown, .fullHeight: false
+        default: true
+        }
+    }
 }
 
 public enum Layout {

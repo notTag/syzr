@@ -15,6 +15,7 @@
 - ⌃⌥⌘↓ extend down: top fixed, bottom grows one mode step of screen height, stops at the Dock — #8 — `Sources/SyzrCore/Layout.swift`, `Sources/SyzrCore/Config.swift`
 - Send to next / previous display (⌃⌥⌘] / ⌃⌥⌘[), left → right with wrap, keeps relative frame — #4 — `Sources/SyzrCore/Displays.swift`, `Sources/Syzr/FocusedWindow.swift`
 - Window math — `Sources/SyzrCore/Layout.swift`
+- Horizontal actions slide the window back on screen when the app picks its own width (char-cell terminals, min widths); shift only, Extend Up/Down + Full Height untouched — #29 — `WindowAction.isHorizontal`, `WindowPlacement.slideInside` in `Sources/Syzr/FocusedWindow.swift`
 - Held move / grow / shrink / extend hotkeys repeat every `repeatInterval` seconds (UserDefaults, default 0.2, 0.05–2.0, step 0.05); other actions fire once per press — #27 — `Sources/Syzr/HotKeys.swift`, `Sources/SyzrCore/KeyRepeat.swift`
 - Focused window read/write via Accessibility — `Sources/Syzr/FocusedWindow.swift`
 - Screen resolution + AX/AppKit coordinate flip — `Sources/SyzrCore/Displays.swift`

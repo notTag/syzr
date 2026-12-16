@@ -410,3 +410,8 @@ func extendUp(y: CGFloat, height: CGFloat, on display: CGRect = screen) -> [CGFl
         #expect(result.width == 3000)
     }
 }
+
+@Test func onlyVerticalActionsAreNotHorizontal() {
+    let vertical = WindowAction.allCases.filter { !$0.isHorizontal }
+    #expect(vertical == [.fullHeight, .extendUp, .extendDown])
+}

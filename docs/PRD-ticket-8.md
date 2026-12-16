@@ -3,11 +3,11 @@
 Branch: `t8-cmd-option-shift` · Worktree: `/Users/nicktag/Code/Projects/syzr/.worktrees/t8`
 Status after PRD: → Development (no design pass needed, see §9)
 Builds on: `docs/PRD-ticket-1.md` (v1 layout), `docs/PRD-ticket-3.md` (config + bindings)
-Sibling: #7 extend up (⌘⌥⇧↑), worktree `.worktrees/t7`. Same files; see §6.4.
+Sibling: #7 extend up (⌃⌥⌘↑), worktree `.worktrees/t7`. Same files; see §6.4.
 
 ## 1. What we're building
 
-A new window action, `extendDown`, bound by default to ⌘⌥⇧↓ (`option+cmd+shift+down`).
+A new window action, `extendDown`, bound by default to ⌃⌥⌘↓ (`ctrl+option+cmd+down`).
 Each press keeps the focused window's top edge where it is and moves its bottom edge down by
 one step of the active mode, until the bottom reaches the Dock / bottom of the usable screen.
 
@@ -28,7 +28,7 @@ lengthen a bit at a time, without jumping straight to full height (⌃⌥⌘H).
 
 ## 4. How it works (user view)
 
-- Press ⌘⌥⇧↓ with a window focused.
+- Press ⌃⌥⌘↓ with a window focused.
 - The window grows downward by `mode% × usable screen height`. With the 5 % mode on a display
   whose usable height is 1080 pt, that is 54 pt per press.
 - Top edge, left edge and width do not move.
@@ -78,7 +78,7 @@ Result goes through the existing `rounded(_:)`.
 ### 5.4 Config
 
 - `HotKeyAction.extendDown` (raw value `"extendDown"`).
-- `Config.defaultJSON` gains `"extendDown": ["option+cmd+shift+down"]`.
+- `Config.defaultJSON` gains `"extendDown": ["ctrl+option+cmd+down"]`.
 - `KeyCombo` already knows `down` and all three modifiers: no parser change.
 - Existing `config.json` files with a `bindings` object do **not** gain the binding (#3 rule:
   a missing action is unbound). Users add it via `Open Config…`. Fresh installs get it.
@@ -105,19 +105,19 @@ both need `verticalStep` + `fitVertically`. Whichever lands second rebases and r
 first one's `verticalStep` / `fitVertically`. It does not add a second copy.
 
 ### 6.5 Docs
-- `docs/feature-map.md` → Global hotkeys: add `⌘⌥⇧↓ extend down` and note it is ticket #8.
+- `feature-map.md` → Global hotkeys: add `⌃⌥⌘↓ extend down` and note it is ticket #8.
 
 ## 7. Acceptance criteria
 
-- [ ] Fresh install: `config.json` contains `"extendDown": ["option+cmd+shift+down"]`.
-- [ ] ⌘⌥⇧↓ on a window at the top half of the screen, 5 % mode → height grows by
+- [ ] Fresh install: `config.json` contains `"extendDown": ["ctrl+option+cmd+down"]`.
+- [ ] ⌃⌥⌘↓ on a window at the top half of the screen, 5 % mode → height grows by
       `round(0.05 × visibleFrame.height)`, top edge / x / width unchanged.
 - [ ] Repeated presses stop with the bottom edge flush on the Dock / bottom of the usable area,
       never under it.
 - [ ] At the bottom, a press changes nothing.
 - [ ] Switching mode (e.g. 25 %) changes the step size accordingly.
 - [ ] Works on a secondary display (window on display 2 extends within display 2).
-- [ ] Removing `extendDown` from `bindings` + Reload → ⌘⌥⇧↓ unbound, other actions fine.
+- [ ] Removing `extendDown` from `bindings` + Reload → ⌃⌥⌘↓ unbound, other actions fine.
 - [ ] All existing hotkeys and their defaults behave as before.
 - [ ] Unit tests in `Tests/SyzrCoreTests/LayoutTests.swift`:
   - full step with room below
@@ -135,7 +135,6 @@ first one's `verticalStep` / `fitVertically`. It does not add a second copy.
 - Extend up (#7), center (#9), reset to original size (#10)
 - Migrating existing config files to add the new default binding
 - Apps that enforce a max height or ignore AX resizes (same limitation as existing actions)
-- Changing the existing ⌃⌥⌘ defaults to the ⌘⌥⇧ family
 
 ## 9. Design needed?
 
@@ -149,7 +148,7 @@ hotkey and one line in the config file. → Development.
 - `fitVertically` mirrors `fitHorizontally` so off-screen or too-tall windows behave
   predictably. x and width are never touched.
 - At the bottom: no-op. It does not grow upward instead.
-- Risk, unverified: a global Carbon hotkey takes ⌘⌥⇧↓ from every app. A few editors bind that
+- Risk, unverified: a global Carbon hotkey takes ⌃⌥⌘↓ from every app. A few editors bind that
   combo, e.g. for line duplication or selection. The user can rebind it.
   [~70% confidence there is no macOS system-level conflict. Confirming that needs a check of
   System Settings → Keyboard Shortcuts on the target OS.]

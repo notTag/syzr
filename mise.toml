@@ -24,3 +24,15 @@ run = ".build/debug/Syzr"
 [tasks.clean]
 description = "Remove .build/ and build/; refuses extra args"
 run = "sh -c 'test $# -eq 0 && rm -rf .build build' clean"
+
+[tasks."release:major"]
+description = "Bump major from the latest v* tag, notarize (scripts/release.sh), publish GitHub release + tag"
+run = "scripts/release-bump.sh major"
+
+[tasks."release:minor"]
+description = "Bump minor from the latest v* tag, notarize (scripts/release.sh), publish GitHub release + tag"
+run = "scripts/release-bump.sh minor"
+
+[tasks."release:patch"]
+description = "Bump patch from the latest v* tag, notarize (scripts/release.sh), publish GitHub release + tag"
+run = "scripts/release-bump.sh patch"

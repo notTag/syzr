@@ -11,7 +11,7 @@
 
 ## Global hotkeys — #1, rebindable #3
 - Registration + reload — `Sources/Syzr/HotKeys.swift`, `Sources/Syzr/main.swift`
-- Defaults (⌃⌥⌘): 0 cycle mode, = grow, - shrink, ← → move, ⇧← extend left #11, ⇧→ extend right #16, F fullscreen (label only, config key stays `fill`) #18 — `HotKeyAction.label` in `Sources/SyzrCore/ConfigEditing.swift`, H full height, C center column (Center width setting, default 52%, full height) #9 #26, ↑ extend up #7 — `Sources/SyzrCore/Config.swift`
+- Defaults (⌃⌥⌘): 0 cycle mode, = grow (only binding, ⇧= dropped #23), - shrink, ← → move, ⇧← extend left #11, ⇧→ extend right #16, F fullscreen (label only, config key stays `fill`) #18 — `HotKeyAction.label` in `Sources/SyzrCore/ConfigEditing.swift`, H full height, C center column (Center width setting, default 52%, full height) #9 #26, ↑ extend up #7 — `Sources/SyzrCore/Config.swift`
 - ⌃⌥⌘↓ extend down: top fixed, bottom grows one mode step of screen height, stops at the Dock — #8 — `Sources/SyzrCore/Layout.swift`, `Sources/SyzrCore/Config.swift`
 - Send to next / previous display (⌃⌥⌘] / ⌃⌥⌘[), left → right with wrap, keeps relative frame — #4 — `Sources/SyzrCore/Displays.swift`, `Sources/Syzr/FocusedWindow.swift`
 - Window math — `Sources/SyzrCore/Layout.swift`
@@ -33,6 +33,7 @@
 - `.env` `SYZR_SUPPORT_URL` points local bundles at the Stripe sandbox; releases ignore it — #19 — `scripts/bundle.sh`
 - Notarized, stapled universal release zip; refuses a placeholder or test support link; ships the live link — #20 — `scripts/release.sh`
 - Notary setup + release steps — `docs/RELEASING.md`
+- `mise run release:major|minor|patch`: bump from the latest `v*` tag (1.0.0 when none), notarize, publish the GitHub release + tag — `scripts/release-bump.sh`, `mise.toml`
 - Support link above the generated release notes — #19 — `scripts/release.sh`, `docs/RELEASING.md`
 - Cloudflare download mirror: every GitHub release zip on the `syzr` Worker, `/latest` redirect — `scripts/publish-cf.sh`, `wrangler.jsonc`
 

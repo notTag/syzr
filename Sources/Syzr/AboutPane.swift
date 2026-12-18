@@ -20,9 +20,13 @@ struct AboutPane: View {
                 .multilineTextAlignment(.center)
                 .frame(width: 240)
                 .padding(.top, 8)
+            Link(Self.supportEmail, destination: URL(string: "mailto:\(Self.supportEmail)")!)
+                .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+
+    private static let supportEmail = "support@eastendsystems.com"
 
     private static var versionText: String {
         let info = Bundle.main.infoDictionary

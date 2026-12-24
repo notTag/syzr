@@ -20,7 +20,7 @@ Source: `Sources/Syzr/SettingsWindow.swift` (`SettingsWindow`).
 - Opening activates the app and makes the window key.
 - Becoming key: reloads `config.json` and refreshes the Launch at Login state.
 - Resigning key: stops shortcut recording, dismisses any info tip.
-- Closing: stops recording and hides the app (`NSApp.hide`).
+- Closing: stops recording and hides the app (`NSApp.hide`), unless an update window is still open.
 
 ## 2. Layout
 
@@ -90,12 +90,12 @@ VStack(alignment: .leading, spacing: 0)
 General (title only, banner under it, no action bar):
 
 ```
-VStack(alignment: .leading, spacing: 16)          .padding(20)
-  Title          .headline
-  ProblemBanner  (if config is broken)
-  Card           .settingsCard()   one per standalone setting
-  VStack(spacing: 8) { heading .headline; Card }
-  Spacer()
+ScrollView
+  VStack(alignment: .leading, spacing: 16)        .padding(20)
+    Title          .headline
+    ProblemBanner  (if config is broken)
+    Card           .settingsCard()   one per setting or related pair
+    VStack(spacing: 8) { heading .headline; Card }
 ```
 
 - Content padding: 20 on all sides.
@@ -106,7 +106,8 @@ VStack(alignment: .leading, spacing: 16)          .padding(20)
 - Main stack spacing: 16 (General), 12 (Keybindings). Pick 16 for a form of separate cards, 12
   for one tall scrolling card.
 - Labeled group (heading over a card, e.g. General's "Configuration file"): `VStack` spacing 8.
-- Panes without an action bar end the stack with `Spacer()` so content stays top-aligned.
+- Panes without an action bar end the stack with `Spacer()` so content stays top-aligned. General scrolls
+  instead, because the error banner makes it taller than the window.
 - Bottom action bar for pane-wide actions: `Divider()`, then trailing `HStack` padded 20 × 12.
   Destructive actions open a `.confirmationDialog` with a `role: .destructive` button.
 

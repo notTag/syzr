@@ -1,0 +1,48 @@
+import Combine
+import Sparkle
+import os
+
+final class AppUpdater: ObservableObject {
+    private static let log = Logger(subsystem: "com.syzr.app", category: "updater")
+
+    private let controller = SPUStandardUpdaterController(
+        startingUpdater: false,
+        updaterDelegate: nil,
+        userDriverDelegate: nil
+    )
+
+    @Published private(set) var canCheckForUpdates = false
+
+    static func forRunningAppBundle() -> AppUpdater? {
+        Bundle.main.isAppBundle ? AppUpdater() : nil
+    }
+
+    private init() {
+        controller.updater.publisher(for: \.canCheckForUpdates)
+            .assign(to: &$canCheckForUpdates)
+    }
+
+    var checksAutomatically: Bool {
+        get { controller.updater.automaticallyChecksForUpdates }
+        set {
+            objectWillChange.send()
+            controller.updater.automaticallyChecksForUpdates = newValue
+        }
+    }
+
+    func startAndCheckSilently() {
+        do {
+            try controller.updater.start()
+        } catch {
+            Self.log.error("Updater did not start: \(error.localizedDescription, privacy: .public)")
+            return
+        }
+        if checksAutomatically {
+            controller.updater.checkForUpdatesInBackground()
+        }
+    }
+
+    func checkForUpdates() {
+        controller.checkForUpdates(nil)
+    }
+}

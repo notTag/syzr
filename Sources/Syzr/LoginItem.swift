@@ -9,8 +9,7 @@ final class LoginItem: ObservableObject {
     @Published private(set) var isEnabled = false
 
     static func forRunningAppBundle() -> LoginItem? {
-        let runsAsAppBundle = Bundle.main.bundleURL.pathExtension == "app"
-        return runsAsAppBundle ? LoginItem() : nil
+        Bundle.main.isAppBundle ? LoginItem() : nil
     }
 
     private init() {

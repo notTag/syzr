@@ -19,6 +19,8 @@ The secure timestamp needs a network connection. Offline, use `SYZR_SIGN_IDENTIT
 | `SYZR_SIGN_IDENTITY=<name or hash>` | That identity |
 | `SYZR_SUPPORT_URL` | Page that Support SYZR… opens (default: the live link in `StatusMenu.swift`) |
 | `SYZR_VERSION` | `CFBundleShortVersionString` (default `1.0`) |
+| `SYZR_BUILD_NUMBER` | `CFBundleVersion` (default: the commit count). For update testing; `release.sh` ignores it |
+| `SYZR_FEED_URL` | `SUFeedURL` (default: the live feed in `scripts/update-feed.sh`). For update testing; `release.sh` ignores it |
 | `SYZR_ARCHS` | Space-separated architectures (default: this Mac's; `release.sh` uses `arm64 x86_64`) |
 
 To test payments locally, put `SYZR_SUPPORT_URL=<stripe-sandbox-link>` in `.env` at the root of the checkout
@@ -42,12 +44,41 @@ Check the signature with `codesign -d -r- build/SYZR.app`. It should show
 
 Never commit the team ID, Apple ID, certificate name or password: the repo is public.
 
+## Update signing key
+
+Installed apps only accept an update signed with the private half of `update_public_key` in
+`scripts/update-feed.sh`. The private key lives in the login keychain under the account `syzr`.
+Always pass `--account syzr`: without it, Sparkle's tools use the default account that other apps share.
+
+```sh
+swift package resolve
+sparkle_tools=.build/artifacts/sparkle/Sparkle/bin
+```
+
+- Create, once (already done; prints the public key for `scripts/update-feed.sh`):
+  `$sparkle_tools/generate_keys --account syzr`
+- Print the public key: `$sparkle_tools/generate_keys --account syzr -p`
+- Back up **before the first Sparkle release**: export, store the file in a password manager, then delete it:
+  `$sparkle_tools/generate_keys --account syzr -x syzr-update-key.txt`
+- Restore on another Mac, then delete the file:
+  `$sparkle_tools/generate_keys --account syzr -f syzr-update-key.txt`
+
+macOS asks before a Sparkle tool reads the key. Choose Always Allow for `generate_appcast`, or `mise run publish`
+waits at that prompt.
+
+Losing the key strands installed copies: they reject every later update and need a manual download.
+Never commit the exported file.
+
 ## Release
 
 ```sh
 scripts/release.sh --dry-run 1.1.0   # bundle and check the signature only
 scripts/release.sh 1.1.0
 ```
+
+Before building, `scripts/require-newer-build.sh` compares the commit count with the newest build in the live update
+feed and stops the release unless it is higher, because installed apps ignore an equal or lower build. A 404 passes
+(nothing published yet); any other failure to read the feed stops the release.
 
 On a clean tree at a pushed commit, with a version not yet tagged on origin, `release.sh` bundles a universal app with `SYZR_VERSION`,
 refuses builds without a Developer ID signature, notarizes (`notarytool submit --wait`), staples, checks the app with `spctl`
@@ -79,8 +110,26 @@ mise run publish
 ```
 
 `scripts/publish-cf.sh` downloads every GitHub release zip into `build/downloads`, points
-`/latest` at the newest one, and runs `npx wrangler deploy`. GitHub Releases stay the source of truth:
+`/latest` at the newest one, builds the signed update feed, and runs `npx wrangler deploy`. GitHub Releases stay the source of truth:
 each deploy replaces all assets, so a version deleted on GitHub disappears from Cloudflare too.
 
-Downloads: `https://syzr.<workers-subdomain>.workers.dev/SYZR-<version>.zip` and `/latest`.
+`scripts/generate-feed.sh` writes `appcast.xml` next to the zips and stops the publish, leaving the live feed alone,
+unless its newest item is the latest release and is signed. Until the first release that includes Sparkle is on
+GitHub, publishing stops there: v1.1.0 has no public key, so it can't be signed.
+
+Downloads: `https://download.syzr.site/SYZR-<version>.zip` and `/latest`. Update feed: `https://download.syzr.site/appcast.xml`.
+Shipped apps keep the feed URL they were built with, so if the host ever moves, keep serving the feed at the old one.
 Needs `npx wrangler login` once. Each file must stay under the 25 MiB static asset limit.
+
+## First Sparkle release
+
+v1.1.0 can't update itself. Say in the first Sparkle release's notes that existing users need to download it by hand once.
+
+## Test an update
+
+1. Build an older app: `SYZR_VERSION=1.1.1 SYZR_BUILD_NUMBER=1 scripts/bundle.sh`, then copy `build/SYZR.app` elsewhere.
+2. Open the copy. It should offer the live release, install it and relaunch, and Accessibility should stay granted.
+
+Before anything is live, set `SYZR_FEED_URL=http://localhost:8765/appcast.xml` for the older build, put a zip of a newer
+build in an empty folder, run `SYZR_DOWNLOAD_SITE=http://localhost:8765 scripts/generate-feed.sh <folder> <version>`,
+and serve it with `python3 -m http.server 8765 --directory <folder>`.

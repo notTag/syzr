@@ -52,10 +52,15 @@ final class SettingsModel: ObservableObject {
         }
     }
 
+    let updater: AppUpdater?
     let loginItem = LoginItem.forRunningAppBundle()
     var save: (Config) throws -> Void = { _ in }
     var reload: () -> Void = {}
     var setHotKeysSuspended: (Bool) -> Void = { _ in }
+
+    init(updater: AppUpdater?) {
+        self.updater = updater
+    }
 
     var isReadOnly: Bool { problem != nil }
 
@@ -198,7 +203,15 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         model.stopRecording()
-        NSApp.hide(nil)
+        if !anotherWindowIsOpen {
+            NSApp.hide(nil)
+        }
+    }
+
+    private var anotherWindowIsOpen: Bool {
+        NSApp.windows.contains { candidate in
+            candidate !== window && candidate.isVisible && candidate.styleMask.contains(.titled)
+        }
     }
 
     private func intercept(_ event: NSEvent) -> NSEvent? {

@@ -3,5 +3,11 @@
 	"compatibility_date": "2026-12-12",
 	"assets": {
 		"directory": "build/downloads"
-	}
+	},
+	"routes": [
+		{
+			"pattern": "download.syzr.site",
+			"custom_domain": true
+		}
+	]
 }

@@ -1,14 +1,15 @@
+import AppKit
 import Combine
 import Sparkle
 import os
 
-final class AppUpdater: ObservableObject {
+final class AppUpdater: NSObject, ObservableObject, SPUStandardUserDriverDelegate {
     private static let log = Logger(subsystem: "com.syzr.app", category: "updater")
 
-    private let controller = SPUStandardUpdaterController(
+    private lazy var controller = SPUStandardUpdaterController(
         startingUpdater: false,
         updaterDelegate: nil,
-        userDriverDelegate: nil
+        userDriverDelegate: self
     )
 
     @Published private(set) var canCheckForUpdates = false
@@ -17,7 +18,8 @@ final class AppUpdater: ObservableObject {
         Bundle.main.isAppBundle ? AppUpdater() : nil
     }
 
-    private init() {
+    private override init() {
+        super.init()
         controller.updater.publisher(for: \.canCheckForUpdates)
             .assign(to: &$canCheckForUpdates)
     }
@@ -44,5 +46,13 @@ final class AppUpdater: ObservableObject {
 
     func checkForUpdates() {
         controller.checkForUpdates(nil)
+    }
+
+    func standardUserDriverWillHandleShowingUpdate(
+        _ handleShowingUpdate: Bool,
+        forUpdate update: SUAppcastItem,
+        state: SPUUserUpdateState
+    ) {
+        NSApp.unhideWithoutActivation()
     }
 }

@@ -29,8 +29,8 @@ Source: `Sources/Syzr/SettingsWindow.swift` (`SettingsWindow`).
 │ sidebar 215 │ │ pane (fills the rest)            │
 │  General    │D│  20pt padding                    │
 │  Keybindings│i│  Title / subtitle                │
-│  About      │v│  card                            │
-│             │ │──────────────────────────────────│
+│  Touchpad   │v│  card                            │
+│  About      │ │──────────────────────────────────│
 │             │ │  action bar (optional)           │
 └─────────────┴─┴──────────────────────────────────┘
 ```
@@ -45,6 +45,7 @@ Source: `Sources/Syzr/SettingsWindow.swift` (`SettingsWindow`).
 |---|---|
 | General | `gearshape` |
 | Keybindings | `keyboard` |
+| Touchpad bindings | `hand.draw` |
 | About | `info.circle` |
 
 - Opens on Keybindings, then keeps the last section until quit. Changing section stops recording.
@@ -130,8 +131,7 @@ ScrollView
 
 ### `SettingRow`
 
-In `GeneralPane.swift`, **`private` today**. A new pane that needs it moves it to its own file and
-drops `private` in that pane's ticket.
+In `SettingRow.swift`, internal, reusable as is.
 
 ```
 HStack(spacing: 12)
@@ -252,7 +252,7 @@ Example: a "Modes" pane.
 
 ### Do
 
-- Reuse `settingsCard()`, `ProblemBanner`, `SettingRow` (make it internal first).
+- Reuse `settingsCard()`, `ProblemBanner`, `SettingRow`.
 - Use system semantic colors and standard controls; they pick up glass and dark mode for free.
 - Corner radii: 8 for cards and banners, 6 for small fields and bubbles.
 - Check light and dark, and the macOS 13–15 look, before review.

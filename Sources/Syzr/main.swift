@@ -8,6 +8,8 @@ private let log = Logger(subsystem: "com.syzr.app", category: "config")
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusMenu: StatusMenu!
     private let hotKeys = HotKeyCenter()
+    private let trackpadSwipes = TrackpadSwipeMonitor()
+    private var isRecordingShortcut = false
     private var lastGoodConfig: Config?
     private let updater = AppUpdater.forRunningAppBundle()
     private lazy var settings = SettingsModel(updater: updater)
@@ -30,16 +32,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         promptForAccessibilityIfNeeded()
         limitAccessibilityWaits()
         registerHotKeys()
+        connectTrackpadSwipes()
         updater?.startAndCheckSilently()
     }
 
+    private func connectTrackpadSwipes() {
+        trackpadSwipes.onSwipe = { [unowned self] direction in perform(direction) }
+        trackpadSwipes.isEnabled = activeConfig.touchpadSwipes
+    }
+
+    private func perform(_ direction: SwipeDirection) {
+        guard !isRecordingShortcut, !threeFingerDragIsOn else { return }
+        let heldModifiers = NSEvent.modifierFlags.carbonModifiers
+        guard let action = TouchpadGesture.action(for: direction, modifiers: heldModifiers) else { return }
+        let runAction = handler(for: action)
+        runAction()
+    }
+
+    private var threeFingerDragIsOn: Bool {
+        let trackpadDomains = ["com.apple.AppleMultitouchTrackpad", "com.apple.driver.AppleBluetoothMultitouch.trackpad"]
+        return trackpadDomains.contains { domain in
+            CFPreferencesCopyAppValue("TrackpadThreeFingerDrag" as CFString, domain as CFString) as? Bool == true
+        }
+    }
+
     private func connectSettings() {
+        settings.swipesAreAvailable = trackpadSwipes.isAvailable
         settings.save = { [unowned self] config in
             try ConfigFile.save(config)
             reloadConfig()
         }
         settings.reload = { [unowned self] in reloadConfig() }
         settings.setHotKeysSuspended = { [unowned self] suspended in
+            isRecordingShortcut = suspended
             if suspended {
                 hotKeys.replaceAll(with: [])
             } else {
@@ -69,6 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusMenu.configProblem = loadConfig()
         statusMenu.use(activeConfig.modes)
         registerHotKeys()
+        trackpadSwipes.isEnabled = activeConfig.touchpadSwipes
         showActiveConfigInSettings()
     }
 

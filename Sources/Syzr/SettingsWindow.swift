@@ -336,7 +336,7 @@ private struct KeybindingsPane: View {
     }
 }
 
-private struct ModifierLegend: View {
+struct ModifierLegend: View {
     private let entries = [("⌃", "Control"), ("⌥", "Option"), ("⇧", "Shift"), ("⌘", "Command")]
 
     var body: some View {
@@ -496,7 +496,7 @@ private struct ActionRow: View {
     }
 }
 
-private struct ComboField: View {
+struct ComboField: View {
     let text: String
     let isRecording: Bool
     let isUnbound: Bool

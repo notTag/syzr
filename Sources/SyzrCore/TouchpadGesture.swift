@@ -22,9 +22,9 @@ public struct TouchpadGesture: Hashable, Sendable {
     }
 
     public var symbols: String {
-        let swipe = "\(direction.arrow) Swipe \(direction.name)"
+        let swipe = "Swipe \(direction.arrow)"
         let modifierSymbols = KeyCombo.symbols(forModifiers: modifiers)
-        return modifierSymbols.isEmpty ? swipe : "\(modifierSymbols) + \(swipe)"
+        return modifierSymbols.isEmpty ? swipe : "\(modifierSymbols) \(swipe)"
     }
 
     public var spokenDescription: String {

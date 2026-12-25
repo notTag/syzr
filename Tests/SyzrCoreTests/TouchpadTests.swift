@@ -108,7 +108,7 @@ private func swipes(_ frames: [[TouchingFinger]]) -> [SwipeDirection] {
 
     @Test func textNamesModifiersAndDirection() {
         #expect(TouchpadGesture.all.map(\.symbols) == [
-            "← Swipe left", "→ Swipe right", "↑ Swipe up", "↓ Swipe down", "⌃⌥⌘ + ← Swipe left", "⌃⌥⌘ + → Swipe right",
+            "Swipe ←", "Swipe →", "Swipe ↑", "Swipe ↓", "⌃⌥⌘ Swipe ←", "⌃⌥⌘ Swipe →",
         ])
         #expect(TouchpadGesture.all[0].spokenDescription == "Swipe left with three fingers")
         #expect(TouchpadGesture.all[5].spokenDescription == "Swipe right with three fingers while holding Control, Option, and Command")

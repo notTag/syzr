@@ -7,7 +7,7 @@ struct ConfigProblem {
     let detail: String
 }
 
-final class StatusMenu: NSObject, NSMenuDelegate {
+final class StatusMenu: NSObject, NSMenuDelegate, NSMenuItemValidation {
     private static let modeKey = "mode"
     private static let accessibilitySettings = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
     private static let liveSupportPage = URL(string: "https://buy.stripe.com/00w7sL4pReJD4O207mgjC00")!
@@ -16,6 +16,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
+    private let updater: AppUpdater?
     private let openSettings: () -> Void
 
     private var modes: ModeList
@@ -30,8 +31,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         didSet { refresh() }
     }
 
-    init(modes: ModeList, openSettings: @escaping () -> Void) {
+    init(modes: ModeList, updater: AppUpdater?, openSettings: @escaping () -> Void) {
         self.modes = modes
+        self.updater = updater
         self.openSettings = openSettings
         percent = modes.resolve(stored: UserDefaults.standard.integer(forKey: Self.modeKey))
         super.init()
@@ -53,6 +55,11 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         refresh()
     }
 
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        guard menuItem.action == #selector(checkForUpdates) else { return true }
+        return updater?.canCheckForUpdates ?? false
+    }
+
     private func refresh() {
         item.button?.title = ModeList.title(percent)
         menu.removeAllItems()
@@ -68,6 +75,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         if let configProblem {
             menuItem(configProblem.title, #selector(openConfig)).toolTip = configProblem.detail
         }
+        menuItem("Check for Updates…", #selector(checkForUpdates))
         menuItem("Settings…", #selector(showSettings)).keyEquivalent = ","
         menu.addItem(.separator())
         menuItem("Support SYZR…", #selector(openSupportPage)).toolTip = "SYZR is free. Pay what you want to support it."
@@ -92,6 +100,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     @objc private func openSupportPage() {
         NSWorkspace.shared.open(Self.supportPage)
+    }
+
+    @objc private func checkForUpdates() {
+        updater?.checkForUpdates()
     }
 
     @objc private func showSettings() {

@@ -5,6 +5,7 @@
 - Configured mode list with checkmark, persisted in UserDefaults `mode` — `Sources/Syzr/StatusMenu.swift`, `Sources/SyzrCore/ModeList.swift`
 - Grant Accessibility… entry while untrusted — `Sources/Syzr/StatusMenu.swift`
 - "Config error — using …" entry while config.json is broken, opens the file — `Sources/Syzr/StatusMenu.swift`, `Sources/Syzr/main.swift`
+- Check for Updates… opens Sparkle's standard update window; disabled while a check runs and outside an app bundle — #31 — `Sources/Syzr/AppUpdater.swift`, `Sources/Syzr/StatusMenu.swift`
 - Settings… (⌘,) — `Sources/Syzr/StatusMenu.swift`
 - Support SYZR… opens the live Stripe pay-what-you-want page ($10 suggested, $3 minimum, USD, one-time) in the browser; optional, unlocks nothing — #19, live link #20 — `Sources/Syzr/StatusMenu.swift`
 - Quit SYZR — `Sources/Syzr/StatusMenu.swift`
@@ -36,6 +37,8 @@
 - `mise run release:major|minor|patch`: bump from the latest `v*` tag (1.0.0 when none), notarize, publish the GitHub release + tag — `scripts/release-bump.sh`, `mise.toml`
 - Support link above the generated release notes — #19 — `scripts/release.sh`, `docs/RELEASING.md`
 - Cloudflare download mirror: every GitHub release zip on the `syzr` Worker, `/latest` redirect — `scripts/publish-cf.sh`, `wrangler.jsonc`
+- Signed Sparkle update feed `appcast.xml` next to the zips; publish stops if the newest item is unsigned — #31 — `scripts/generate-feed.sh`, feed URL + public key in `scripts/update-feed.sh`
+- Release stops unless its build number is newer than the live feed's — #31 — `scripts/require-newer-build.sh`
 
 ## Restore original frame — #10
 - ⌃⌥⌘↩ (`restore`, `enter` = `return` alias) puts the focused window back to its frame from before SYZR first touched it — `Sources/Syzr/FocusedWindow.swift`, `Sources/Syzr/main.swift`
@@ -50,6 +53,7 @@
 - General: Open Config…, Reload Config with a "Reloaded" confirmation, config error banner — `Sources/Syzr/GeneralPane.swift`
 - General: Shortcut repeat interval field + stepper, applies on next press — #27 — `Sources/Syzr/GeneralPane.swift`
 - General: Launch at Login toggle, state from `SMAppService.mainApp.status`, re-read when the window becomes key, hidden outside an app bundle — #2 — `Sources/Syzr/LoginItem.swift`, `Sources/Syzr/GeneralPane.swift`
+- General: Automatically check for updates toggle (on by default, stored by Sparkle), checks at launch then daily, hidden outside an app bundle — #31 — `Sources/Syzr/AppUpdater.swift`, `Sources/Syzr/GeneralPane.swift`
 - General: Center width (10–100%, field + stepper, saved as `centerWidth` in config.json, used by ⌃⌥⌘C) — #26 — `Sources/Syzr/GeneralPane.swift`, `Sources/SyzrCore/Layout.swift`
 - About: version from the app bundle (`Development build` outside one), description — `Sources/Syzr/AboutPane.swift`
 - Keybindings: every action's shortcuts — `Sources/Syzr/SettingsWindow.swift`

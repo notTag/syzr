@@ -9,7 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusMenu: StatusMenu!
     private let hotKeys = HotKeyCenter()
     private var lastGoodConfig: Config?
-    private let settings = SettingsModel()
+    private let updater = AppUpdater.forRunningAppBundle()
+    private lazy var settings = SettingsModel(updater: updater)
     private lazy var settingsWindow = SettingsWindow(model: settings)
 
     private var activeConfig: Config {
@@ -21,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let launchProblem = loadConfig()
         statusMenu = StatusMenu(
             modes: activeConfig.modes,
+            updater: updater,
             openSettings: { [unowned self] in settingsWindow.show() }
         )
         statusMenu.configProblem = launchProblem
@@ -28,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         promptForAccessibilityIfNeeded()
         limitAccessibilityWaits()
         registerHotKeys()
+        updater?.startAndCheckSilently()
     }
 
     private func connectSettings() {

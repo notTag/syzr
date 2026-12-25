@@ -117,7 +117,10 @@ each deploy replaces all assets, so a version deleted on GitHub disappears from 
 unless its newest item is the latest release and is signed. Until the first release that includes Sparkle is on
 GitHub, publishing stops there: v1.1.0 has no public key, so it can't be signed.
 
-Downloads: `https://download.syzr.site/SYZR-<version>.zip` and `/latest`. Update feed: `https://download.syzr.site/appcast.xml`.
+Downloads: `https://download.syzr.site/SYZR-<version>.zip` and `https://download.syzr.site/latest`
+(Workers Custom Domain set in `wrangler.jsonc`; the marketing site links `/latest`).
+
+Update feed: `https://download.syzr.site/appcast.xml`.
 Shipped apps keep the feed URL they were built with, so if the host ever moves, keep serving the feed at the old one.
 Needs `npx wrangler login` once. Each file must stay under the 25 MiB static asset limit.
 

@@ -27,8 +27,10 @@ if ! $dry_run; then
   [ -n "$(git branch --remotes --contains "$commit")" ] || fail "commit $commit is not pushed; push it first"
   existing_tag="$(git ls-remote --tags origin "refs/tags/v$version")"
   [ -z "$existing_tag" ] || fail "tag v$version already exists on origin; pick a new version"
+  scripts/require-newer-build.sh
 fi
 
+unset SYZR_BUILD_NUMBER SYZR_FEED_URL
 SYZR_SUPPORT_URL="$support_link" SYZR_VERSION="$version" SYZR_ARCHS="arm64 x86_64" scripts/bundle.sh
 
 app="build/SYZR.app"

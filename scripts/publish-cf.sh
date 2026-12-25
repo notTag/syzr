@@ -19,4 +19,7 @@ latest_tag="$(gh release view --json tagName --jq .tagName)"
 latest_version="${latest_tag#v}"
 echo "/latest /SYZR-$latest_version.zip 302" > "$site/_redirects"
 
+unset SYZR_DOWNLOAD_SITE
+scripts/generate-feed.sh "$site" "$latest_version"
+
 npx --yes wrangler deploy  # ponytail: bunx breaks wrangler deploy (unenv not found)

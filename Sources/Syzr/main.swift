@@ -11,7 +11,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let trackpadSwipes = TrackpadSwipeMonitor()
     private var isRecordingShortcut = false
     private var lastGoodConfig: Config?
-    private let settings = SettingsModel()
+    private let updater = AppUpdater.forRunningAppBundle()
+    private lazy var settings = SettingsModel(updater: updater)
     private lazy var settingsWindow = SettingsWindow(model: settings)
 
     private var activeConfig: Config {
@@ -23,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let launchProblem = loadConfig()
         statusMenu = StatusMenu(
             modes: activeConfig.modes,
+            updater: updater,
             openSettings: { [unowned self] in settingsWindow.show() }
         )
         statusMenu.configProblem = launchProblem
@@ -31,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         limitAccessibilityWaits()
         registerHotKeys()
         connectTrackpadSwipes()
+        updater?.startAndCheckSilently()
     }
 
     private func connectTrackpadSwipes() {

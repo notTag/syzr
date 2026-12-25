@@ -6,38 +6,46 @@ struct GeneralPane: View {
     @State private var reloadConfirmation: UUID?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("General").font(.headline)
-            if let problem = model.problem {
-                ProblemBanner(problem: problem, reload: model.reload)
-            }
-            if let loginItem = model.loginItem {
-                LaunchAtLoginRow(loginItem: loginItem).settingsCard()
-            }
-            RepeatIntervalRow(seconds: $model.repeatInterval).settingsCard()
-            CenterWidthRow(model: model).settingsCard()
-            if let saveError = model.saveError {
-                Text(saveError).foregroundStyle(.red)
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Configuration file").font(.headline)
-                VStack(spacing: 0) {
-                    SettingRow(title: "config.json", detail: "Holds your modes and shortcuts.") {
-                        Button("Open Config…") { ConfigFile.open() }
-                    }
-                    Divider()
-                    SettingRow(title: "Apply changes from disk", detail: "Use after editing config.json by hand.") {
-                        if reloadConfirmation != nil {
-                            ReloadedLabel()
-                        }
-                        Button("Reload Config", action: reloadAndConfirm)
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("General").font(.headline)
+                if let problem = model.problem {
+                    ProblemBanner(problem: problem, reload: model.reload)
                 }
-                .settingsCard()
+                if let loginItem = model.loginItem {
+                    VStack(spacing: 0) {
+                        LaunchAtLoginRow(loginItem: loginItem)
+                        if let updater = model.updater {
+                            Divider()
+                            AutomaticUpdatesRow(updater: updater)
+                        }
+                    }
+                    .settingsCard()
+                }
+                RepeatIntervalRow(seconds: $model.repeatInterval).settingsCard()
+                CenterWidthRow(model: model).settingsCard()
+                if let saveError = model.saveError {
+                    Text(saveError).foregroundStyle(.red)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Configuration file").font(.headline)
+                    VStack(spacing: 0) {
+                        SettingRow(title: "config.json", detail: "Holds your modes and shortcuts.") {
+                            Button("Open Config…") { ConfigFile.open() }
+                        }
+                        Divider()
+                        SettingRow(title: "Apply changes from disk", detail: "Use after editing config.json by hand.") {
+                            if reloadConfirmation != nil {
+                                ReloadedLabel()
+                            }
+                            Button("Reload Config", action: reloadAndConfirm)
+                        }
+                    }
+                    .settingsCard()
+                }
             }
-            Spacer()
+            .padding(20)
         }
-        .padding(20)
         .presentsInfoTips(from: model)
         .task(id: reloadConfirmation) { await dismissReloadConfirmation() }
     }
@@ -62,6 +70,18 @@ private struct LaunchAtLoginRow: View {
     var body: some View {
         SettingRow(title: "Launch at Login", detail: "Start SYZR when you log in.") {
             Toggle("Launch at Login", isOn: Binding(get: { loginItem.isEnabled }, set: loginItem.setEnabled))
+                .toggleStyle(.switch)
+                .labelsHidden()
+        }
+    }
+}
+
+private struct AutomaticUpdatesRow: View {
+    @ObservedObject var updater: AppUpdater
+
+    var body: some View {
+        SettingRow(title: "Automatically check for updates", detail: "Checks when SYZR starts, then once a day.") {
+            Toggle("Automatically check for updates", isOn: $updater.checksAutomatically)
                 .toggleStyle(.switch)
                 .labelsHidden()
         }

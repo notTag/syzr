@@ -98,9 +98,17 @@ extension KeyCombo {
     }
 
     public var symbols: String {
-        let modifierSymbols = Self.symbolModifierOrder.filter { modifiers & $0.mask != 0 }.map(\.symbol)
+        let modifierSymbols = Self.symbols(forModifiers: modifiers)
         let keySymbol = Self.keySymbols[keyName] ?? keyName.uppercased()
-        return modifierSymbols.joined() + keySymbol
+        return modifierSymbols + keySymbol
+    }
+
+    static func symbols(forModifiers modifiers: Int) -> String {
+        symbolModifierOrder.filter { modifiers & $0.mask != 0 }.map(\.symbol).joined()
+    }
+
+    static func spokenNames(forModifiers modifiers: Int) -> [String] {
+        symbolModifierOrder.filter { modifiers & $0.mask != 0 }.map(\.spokenName)
     }
 
     private var keyName: String {
@@ -113,8 +121,8 @@ extension KeyCombo {
         (controlKey, "ctrl"), (optionKey, "option"), (cmdKey, "cmd"), (shiftKey, "shift"),
     ]
 
-    private static let symbolModifierOrder: [(mask: Int, symbol: String)] = [
-        (controlKey, "⌃"), (optionKey, "⌥"), (shiftKey, "⇧"), (cmdKey, "⌘"),
+    private static let symbolModifierOrder: [(mask: Int, symbol: String, spokenName: String)] = [
+        (controlKey, "⌃", "Control"), (optionKey, "⌥", "Option"), (shiftKey, "⇧", "Shift"), (cmdKey, "⌘", "Command"),
     ]
 
     private static let keySymbols: [String: String] = [

@@ -44,12 +44,14 @@ extension Config {
         modes: ModeList,
         bindings: [Binding],
         defaultedActions: Set<HotKeyAction> = [],
-        centerWidth: Int = defaultCenterWidth
+        centerWidth: Int = defaultCenterWidth,
+        touchpadSwipes: Bool = defaultTouchpadSwipes
     ) {
         self.modes = modes
         self.bindings = bindings
         self.defaultedActions = defaultedActions
         self.centerWidth = centerWidth
+        self.touchpadSwipes = touchpadSwipes
     }
 
     public static func defaultCombos(for action: HotKeyAction) -> [KeyCombo] {
@@ -72,16 +74,33 @@ extension Config {
             modes: modes,
             bindings: reordered,
             defaultedActions: defaultedActions.subtracting([action]),
-            centerWidth: centerWidth
+            centerWidth: centerWidth,
+            touchpadSwipes: touchpadSwipes
         )
     }
 
     public func resettingBindings() -> Config {
-        Config(modes: modes, bindings: Self.defaults.bindings, centerWidth: centerWidth)
+        Config(modes: modes, bindings: Self.defaults.bindings, centerWidth: centerWidth, touchpadSwipes: touchpadSwipes)
     }
 
     public func withCenterWidth(_ percent: Int) -> Config {
-        Config(modes: modes, bindings: bindings, defaultedActions: defaultedActions, centerWidth: percent)
+        Config(
+            modes: modes,
+            bindings: bindings,
+            defaultedActions: defaultedActions,
+            centerWidth: percent,
+            touchpadSwipes: touchpadSwipes
+        )
+    }
+
+    public func withTouchpadSwipes(_ isOn: Bool) -> Config {
+        Config(
+            modes: modes,
+            bindings: bindings,
+            defaultedActions: defaultedActions,
+            centerWidth: centerWidth,
+            touchpadSwipes: isOn
+        )
     }
 
     public func duplicateNote(forBindingAt index: Int) -> String? {
@@ -96,7 +115,8 @@ extension Config {
     public func serialized() -> Data {
         let modesLine = "  \"modes\": [" + modes.percents.map(String.init).joined(separator: ", ") + "],"
         let centerWidthLine = "  \"centerWidth\": \(centerWidth),"
-        let lines = ["{", modesLine, centerWidthLine, bindingsBlock(), "}", ""]
+        let touchpadSwipesLine = "  \"touchpadSwipes\": \(touchpadSwipes),"
+        let lines = ["{", modesLine, centerWidthLine, touchpadSwipesLine, bindingsBlock(), "}", ""]
         return Data(lines.joined(separator: "\n").utf8)
     }
 

@@ -4,12 +4,13 @@ import SwiftUI
 import SyzrCore
 
 enum SettingsSection: CaseIterable {
-    case general, keybindings, about
+    case general, keybindings, touchpad, about
 
     var title: String {
         switch self {
         case .general: return "General"
         case .keybindings: return "Keybindings"
+        case .touchpad: return "Touchpad bindings"
         case .about: return "About"
         }
     }
@@ -18,6 +19,7 @@ enum SettingsSection: CaseIterable {
         switch self {
         case .general: return "gearshape"
         case .keybindings: return "keyboard"
+        case .touchpad: return "hand.draw"
         case .about: return "info.circle"
         }
     }
@@ -52,6 +54,7 @@ final class SettingsModel: ObservableObject {
         }
     }
 
+    var swipesAreAvailable = true
     let loginItem = LoginItem.forRunningAppBundle()
     var save: (Config) throws -> Void = { _ in }
     var reload: () -> Void = {}
@@ -117,6 +120,10 @@ final class SettingsModel: ObservableObject {
         let range = Config.centerWidthRange
         let clamped = min(max(percent, range.lowerBound), range.upperBound)
         applyToLatestConfig { $0.withCenterWidth(clamped) }
+    }
+
+    func setTouchpadSwipes(_ isOn: Bool) {
+        applyToLatestConfig { $0.withTouchpadSwipes(isOn) }
     }
 
     private func applyToLatestConfig(_ edit: (Config) -> Config) {
@@ -248,6 +255,7 @@ private struct SettingsView: View {
         switch model.section {
         case .general: GeneralPane(model: model)
         case .keybindings: KeybindingsPane(model: model)
+        case .touchpad: TouchpadPane(model: model)
         case .about: AboutPane()
         }
     }

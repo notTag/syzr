@@ -20,10 +20,18 @@
 - Focused window read/write via Accessibility — `Sources/Syzr/FocusedWindow.swift`
 - Screen resolution + AX/AppKit coordinate flip — `Sources/SyzrCore/Displays.swift`
 
+## Trackpad swipes — #32
+- Four-finger swipe left / right → move left / right; with exactly ⌃⌥⌘ held → extend left / right; other modifiers do nothing — `Sources/SyzrCore/TouchpadGesture.swift`
+- Recognizer: one swipe per touch, fires at 10% travel, cancels on a fifth finger or vertical travel — `Sources/SyzrCore/FourFingerSwipe.swift`
+- Raw touches from the private MultitouchSupport framework, loaded at runtime; Magic Mouse excluded — `Sources/Syzr/MultitouchLibrary.swift`
+- Restarts after wake and trackpad connect/disconnect; stops listening when off — `Sources/Syzr/TrackpadSwipeMonitor.swift`
+- Runs the hotkey handlers, ignored while recording a shortcut — `Sources/Syzr/main.swift`
+
 ## Config file — #3
 - `~/Library/Application Support/SYZR/config.json`, written with defaults on first launch — `Sources/Syzr/ConfigFile.swift`
 - Parse + validate modes and bindings — `Sources/SyzrCore/Config.swift`, `Sources/SyzrCore/KeyCombo.swift`
 - Fresh install: every default binding active on first launch, no Settings visit needed — #22 — `Sources/Syzr/ConfigFile.swift`, `Sources/SyzrCore/Config.swift`
+- `touchpadSwipes` (true/false, missing = true) turns trackpad swipes on or off — #32 — `Sources/SyzrCore/Config.swift`
 - Duplicate combos: first in action order wins — `Sources/SyzrCore/Config.swift`
 - Missing action → its default combos, in memory only; `"action": []` = unbound; default clashing with an explicit binding dropped — #13 — `Config.parseBindings` in `Sources/SyzrCore/Config.swift`
 - Settings save keeps defaulted actions missing, writes cleared ones as `[]` — #13 — `Config.defaultedActions`, `Sources/SyzrCore/ConfigEditing.swift`
@@ -46,12 +54,13 @@
 ## Settings window — #12, sidebar #15
 - Visual design (layout, glass, cards, components, colors): `DESIGN.md` — #25
 - Rows in a card (General + Keybindings) highlight on pointer hover, `hoverHighlight()` — #28 — `Sources/Syzr/SettingsWindow.swift`, `Sources/Syzr/GeneralPane.swift`
-- Sidebar: General, Keybindings, About; opens on Keybindings, then keeps the last section until quit — `Sources/Syzr/SettingsWindow.swift`
+- Sidebar: General, Keybindings, Touchpad bindings, About; opens on Keybindings, then keeps the last section until quit — `Sources/Syzr/SettingsWindow.swift`
 - General: Open Config…, Reload Config with a "Reloaded" confirmation, config error banner — `Sources/Syzr/GeneralPane.swift`
 - General: Shortcut repeat interval field + stepper, applies on next press — #27 — `Sources/Syzr/GeneralPane.swift`
 - General: Launch at Login toggle, state from `SMAppService.mainApp.status`, re-read when the window becomes key, hidden outside an app bundle — #2 — `Sources/Syzr/LoginItem.swift`, `Sources/Syzr/GeneralPane.swift`
 - General: Center width (10–100%, field + stepper, saved as `centerWidth` in config.json, used by ⌃⌥⌘C) — #26 — `Sources/Syzr/GeneralPane.swift`, `Sources/SyzrCore/Layout.swift`
 - About: version from the app bundle (`Development build` outside one), description — `Sources/Syzr/AboutPane.swift`
+- Touchpad bindings: on/off toggle, the four gestures, macOS Spaces swipe note with Open Trackpad Settings… — #32 — `Sources/Syzr/TouchpadPane.swift`
 - Keybindings: every action's shortcuts — `Sources/Syzr/SettingsWindow.swift`
 - Rows follow `HotKeyAction` case order, Extend actions together — #17 — `Sources/SyzrCore/Config.swift`
 - Record, add, remove, reset shortcuts; SYZR hotkeys suspended while recording, switching section cancels — `Sources/Syzr/SettingsWindow.swift`

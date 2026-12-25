@@ -1,0 +1,135 @@
+import Carbon.HIToolbox
+import Foundation
+import Testing
+@testable import SyzrCore
+
+private let hyper = controlKey | optionKey | cmdKey
+
+private func hand(_ count: Int = 4, x: Double = 0, y: Double = 0) -> [TouchingFinger] {
+    (0..<count).map { TouchingFinger(id: $0, x: 0.3 + 0.1 * Double($0) + x, y: 0.5 + y) }
+}
+
+private func swipes(_ frames: [[TouchingFinger]]) -> [SwipeDirection] {
+    var recognizer = FourFingerSwipeRecognizer()
+    return frames.compactMap { recognizer.process($0) }
+}
+
+@Suite struct SwipeRecognition {
+    @Test func leftAndRightFireBeforeLifting() {
+        #expect(swipes([hand(), hand(x: 0.05), hand(x: 0.12)]) == [.right])
+        #expect(swipes([hand(), hand(x: -0.05), hand(x: -0.12)]) == [.left])
+    }
+
+    @Test func holdingAndReversingFireOnce() {
+        #expect(swipes([hand(), hand(x: 0.12), hand(x: 0.12), hand(x: 0.25), hand(x: -0.25)]) == [.right])
+    }
+
+    @Test func partialLiftDoesNotRearm() {
+        #expect(swipes([hand(), hand(x: 0.12), hand(2, x: 0.12), hand(), hand(x: 0.12)]) == [.right])
+    }
+
+    @Test func fullLiftAllowsAnotherSwipe() {
+        #expect(swipes([hand(), hand(x: 0.12), [], hand(), hand(x: -0.12)]) == [.right, .left])
+    }
+
+    @Test(arguments: [2, 3, 5])
+    func otherFingerCountsDoNothing(count: Int) {
+        #expect(swipes([hand(count), hand(count, x: 0.2)]).isEmpty)
+    }
+
+    @Test func fifthFingerCancelsUntilLift() {
+        #expect(swipes([hand(), hand(5), hand(), hand(x: 0.2)]).isEmpty)
+        #expect(swipes([hand(), hand(5), [], hand(), hand(x: 0.2)]) == [.right])
+    }
+
+    @Test func verticalTravelCancelsUntilLift() {
+        #expect(swipes([hand(), hand(y: 0.12), hand(x: 0.4, y: 0.12)]).isEmpty)
+        #expect(swipes([hand(), hand(y: -0.12), [], hand(), hand(x: 0.2)]) == [.right])
+    }
+
+    @Test func diagonalTravelDoesNotFire() {
+        #expect(swipes([hand(), hand(x: 0.12, y: 0.08)]).isEmpty)
+    }
+
+    @Test func pinchDoesNotFire() {
+        let start = hand()
+        let travels = [-0.05, 0.2, 0.2, 0.2]
+        let pinched = zip(start, travels).map { TouchingFinger(id: $0.id, x: $0.x + $1, y: $0.y) }
+        #expect(swipes([start, pinched]).isEmpty)
+    }
+
+    @Test func shortTravelDoesNotFire() {
+        #expect(swipes([hand(), hand(x: 0.09)]).isEmpty)
+    }
+
+    @Test func droppingAFingerStartsANewBaseline() {
+        #expect(swipes([hand(), hand(x: 0.08), hand(3, x: 0.08), hand(x: 0.08), hand(x: 0.15)]).isEmpty)
+        #expect(swipes([hand(), hand(x: 0.08), hand(3, x: 0.08), hand(x: 0.08), hand(x: 0.2)]) == [.right])
+    }
+
+    @Test func swappedFingerStartsANewBaseline() {
+        let swapped = hand(x: 0.2).map { TouchingFinger(id: $0.id + 1, x: $0.x, y: $0.y) }
+        #expect(swipes([hand(), swapped]).isEmpty)
+    }
+}
+
+@Suite struct GestureMapping {
+    @Test func plainSwipesMove() {
+        #expect(TouchpadGesture.action(for: .left, modifiers: 0) == .moveLeft)
+        #expect(TouchpadGesture.action(for: .right, modifiers: 0) == .moveRight)
+    }
+
+    @Test func hyperSwipesExtend() {
+        #expect(TouchpadGesture.action(for: .left, modifiers: hyper) == .extendLeft)
+        #expect(TouchpadGesture.action(for: .right, modifiers: hyper) == .extendRight)
+    }
+
+    @Test(arguments: [cmdKey, shiftKey, controlKey | optionKey, hyper | shiftKey])
+    func otherModifiersDoNothing(modifiers: Int) {
+        #expect(TouchpadGesture.action(for: .left, modifiers: modifiers) == nil)
+        #expect(TouchpadGesture.action(for: .right, modifiers: modifiers) == nil)
+    }
+
+    @Test func textNamesModifiersAndDirection() {
+        #expect(TouchpadGesture.all.map(\.symbols) == [
+            "← Swipe left", "→ Swipe right", "⌃⌥⌘ + ← Swipe left", "⌃⌥⌘ + → Swipe right",
+        ])
+        #expect(TouchpadGesture.all[0].spokenDescription == "Swipe left with four fingers")
+        #expect(TouchpadGesture.all[3].spokenDescription == "Swipe right with four fingers while holding Control, Option, and Command")
+    }
+}
+
+@Suite struct TouchpadSwipesConfig {
+    private let off = Config.defaults.withTouchpadSwipes(false)
+
+    private func parse(_ json: String) -> Result<Config, ConfigError> {
+        Config.parse(Data(json.utf8))
+    }
+
+    @Test func missingKeyIsOn() throws {
+        #expect(try parse("{}").get().touchpadSwipes)
+        #expect(Config.defaults.touchpadSwipes)
+    }
+
+    @Test func bothValuesParse() throws {
+        #expect(try parse(#"{"touchpadSwipes": true}"#).get().touchpadSwipes)
+        #expect(try !parse(#"{"touchpadSwipes": false}"#).get().touchpadSwipes)
+    }
+
+    @Test(arguments: ["1", "0", #""true""#, "null"])
+    func otherValuesAreRejected(raw: String) {
+        #expect(parse(#"{"touchpadSwipes": \#(raw)}"#) == .failure(ConfigError("touchpadSwipes: must be true or false")))
+    }
+
+    @Test func everyEditKeepsTheValue() throws {
+        #expect(try Config.parse(off.serialized()).get() == off)
+        #expect(!off.replacingCombos([], for: .grow).touchpadSwipes)
+        #expect(!off.resettingBindings().touchpadSwipes)
+        #expect(!off.withCenterWidth(70).touchpadSwipes)
+    }
+
+    @Test func togglingChangesNothingElse() {
+        #expect(off.withTouchpadSwipes(true) == .defaults)
+        #expect(Config.defaults.withCenterWidth(70).withTouchpadSwipes(false).centerWidth == 70)
+    }
+}

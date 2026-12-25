@@ -31,7 +31,7 @@ final class TrackpadSwipeMonitor {
 
     private let library = MultitouchLibrary()
     private var connectedDevices: CFArray?
-    private var recognizers: [MultitouchLibrary.Device: FourFingerSwipeRecognizer] = [:]
+    private var recognizers: [MultitouchLibrary.Device: SwipeRecognizer] = [:]
     private var pendingRestart: DispatchWorkItem?
     private var deviceChangePort: IONotificationPortRef?
 
@@ -58,7 +58,7 @@ final class TrackpadSwipeMonitor {
                 log.error("Could not start a trackpad")
                 continue
             }
-            recognizers[trackpad] = FourFingerSwipeRecognizer()
+            recognizers[trackpad] = SwipeRecognizer()
         }
         log.info("Listening to \(self.recognizers.count) trackpad(s)")
     }

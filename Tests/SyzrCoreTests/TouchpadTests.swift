@@ -5,12 +5,12 @@ import Testing
 
 private let hyper = controlKey | optionKey | cmdKey
 
-private func hand(_ count: Int = 4, x: Double = 0, y: Double = 0) -> [TouchingFinger] {
+private func hand(_ count: Int = 3, x: Double = 0, y: Double = 0) -> [TouchingFinger] {
     (0..<count).map { TouchingFinger(id: $0, x: 0.3 + 0.1 * Double($0) + x, y: 0.5 + y) }
 }
 
 private func swipes(_ frames: [[TouchingFinger]]) -> [SwipeDirection] {
-    var recognizer = FourFingerSwipeRecognizer()
+    var recognizer = SwipeRecognizer()
     return frames.compactMap { recognizer.process($0) }
 }
 
@@ -32,14 +32,14 @@ private func swipes(_ frames: [[TouchingFinger]]) -> [SwipeDirection] {
         #expect(swipes([hand(), hand(x: 0.12), [], hand(), hand(x: -0.12)]) == [.right, .left])
     }
 
-    @Test(arguments: [2, 3, 5])
+    @Test(arguments: [2, 4, 5])
     func otherFingerCountsDoNothing(count: Int) {
         #expect(swipes([hand(count), hand(count, x: 0.2)]).isEmpty)
     }
 
-    @Test func fifthFingerCancelsUntilLift() {
-        #expect(swipes([hand(), hand(5), hand(), hand(x: 0.2)]).isEmpty)
-        #expect(swipes([hand(), hand(5), [], hand(), hand(x: 0.2)]) == [.right])
+    @Test func fourthFingerCancelsUntilLift() {
+        #expect(swipes([hand(), hand(4), hand(), hand(x: 0.2)]).isEmpty)
+        #expect(swipes([hand(), hand(4), [], hand(), hand(x: 0.2)]) == [.right])
     }
 
     @Test func verticalTravelCancelsUntilLift() {
@@ -53,7 +53,7 @@ private func swipes(_ frames: [[TouchingFinger]]) -> [SwipeDirection] {
 
     @Test func pinchDoesNotFire() {
         let start = hand()
-        let travels = [-0.05, 0.2, 0.2, 0.2]
+        let travels = [-0.05, 0.2, 0.2]
         let pinched = zip(start, travels).map { TouchingFinger(id: $0.id, x: $0.x + $1, y: $0.y) }
         #expect(swipes([start, pinched]).isEmpty)
     }
@@ -63,8 +63,8 @@ private func swipes(_ frames: [[TouchingFinger]]) -> [SwipeDirection] {
     }
 
     @Test func droppingAFingerStartsANewBaseline() {
-        #expect(swipes([hand(), hand(x: 0.08), hand(3, x: 0.08), hand(x: 0.08), hand(x: 0.15)]).isEmpty)
-        #expect(swipes([hand(), hand(x: 0.08), hand(3, x: 0.08), hand(x: 0.08), hand(x: 0.2)]) == [.right])
+        #expect(swipes([hand(), hand(x: 0.08), hand(2, x: 0.08), hand(x: 0.08), hand(x: 0.15)]).isEmpty)
+        #expect(swipes([hand(), hand(x: 0.08), hand(2, x: 0.08), hand(x: 0.08), hand(x: 0.2)]) == [.right])
     }
 
     @Test func swappedFingerStartsANewBaseline() {
@@ -94,8 +94,8 @@ private func swipes(_ frames: [[TouchingFinger]]) -> [SwipeDirection] {
         #expect(TouchpadGesture.all.map(\.symbols) == [
             "← Swipe left", "→ Swipe right", "⌃⌥⌘ + ← Swipe left", "⌃⌥⌘ + → Swipe right",
         ])
-        #expect(TouchpadGesture.all[0].spokenDescription == "Swipe left with four fingers")
-        #expect(TouchpadGesture.all[3].spokenDescription == "Swipe right with four fingers while holding Control, Option, and Command")
+        #expect(TouchpadGesture.all[0].spokenDescription == "Swipe left with three fingers")
+        #expect(TouchpadGesture.all[3].spokenDescription == "Swipe right with three fingers while holding Control, Option, and Command")
     }
 }
 

@@ -21,8 +21,8 @@
 - Screen resolution + AX/AppKit coordinate flip — `Sources/SyzrCore/Displays.swift`
 
 ## Trackpad swipes — #32
-- Four-finger swipe left / right → move left / right; with exactly ⌃⌥⌘ held → extend left / right; other modifiers do nothing — `Sources/SyzrCore/TouchpadGesture.swift`
-- Recognizer: one swipe per touch, fires at 10% travel, cancels on a fifth finger or vertical travel — `Sources/SyzrCore/FourFingerSwipe.swift`
+- Three-finger swipe left / right → move left / right; with exactly ⌃⌥⌘ held → extend left / right; other modifiers do nothing — `Sources/SyzrCore/TouchpadGesture.swift`
+- Recognizer: one swipe per touch, fires at 10% travel, cancels on a fourth finger or vertical travel — `Sources/SyzrCore/SwipeRecognizer.swift`
 - Raw touches from the private MultitouchSupport framework, loaded at runtime; Magic Mouse excluded — `Sources/Syzr/MultitouchLibrary.swift`
 - Restarts after wake and trackpad connect/disconnect; stops listening when off — `Sources/Syzr/TrackpadSwipeMonitor.swift`
 - Runs the hotkey handlers, ignored while recording a shortcut — `Sources/Syzr/main.swift`

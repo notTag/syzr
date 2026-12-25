@@ -17,7 +17,7 @@ struct TouchpadPane: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Touchpad bindings").font(.headline)
-                    Text("Swipe left or right with four fingers to move or resize the focused window.")
+                    Text("Swipe left or right with three fingers to move or resize the focused window.")
                         .foregroundStyle(.secondary)
                     if let saveError = model.saveError {
                         Text(saveError).foregroundStyle(.red)
@@ -48,8 +48,8 @@ private struct SwipesToggleRow: View {
     }
 
     var body: some View {
-        SettingRow(title: "Four-finger swipes", detail: detail) {
-            Toggle("Four-finger swipes", isOn: SwiftUI.Binding(get: { swipesAreOn }, set: model.setTouchpadSwipes))
+        SettingRow(title: "Three-finger swipes", detail: detail) {
+            Toggle("Three-finger swipes", isOn: SwiftUI.Binding(get: { swipesAreOn }, set: model.setTouchpadSwipes))
                 .toggleStyle(.switch)
                 .labelsHidden()
                 .disabled(model.isReadOnly || !model.swipesAreAvailable)
@@ -91,9 +91,9 @@ private struct SpacesSwipeNote: View {
     private static let trackpadSettings = URL(string: "x-apple.systempreferences:com.apple.Trackpad-Settings.extension")!
 
     private let advice = """
-    macOS also uses this swipe to switch Spaces. To stop both from happening, set “Swipe between \
-    full-screen applications” to Off in System Settings > Trackpad > More Gestures. You can still \
-    switch Spaces with ⌃← and ⌃→.
+    macOS may also use this swipe to switch Spaces. To stop both from happening, set “Swipe between \
+    spaces” (“Swipe between full-screen applications” on older versions) to four fingers in System \
+    Settings > Trackpad > More Gestures.
     """
 
     var body: some View {

@@ -1,5 +1,10 @@
 # PRD — Four-finger trackpad swipes (Ticket #32)
 
+> **Changed 2026-12-24 (user decision, after a check on a real trackpad): swipes use three fingers, not four.**
+> macOS can move its Spaces swipe to four fingers only, which frees three fingers and keeps both gestures.
+> Read "four fingers" below as three, and "fifth finger" as fourth. In §5, the note tells users to set the
+> macOS gesture to four fingers instead of Off. Four-finger swipes now do nothing in SYZR.
+
 Branch: `t32-four-finger-touch` · Worktree: `/Users/nicktag/Code/Projects/syzr/.worktrees/t32`
 Status after PRD: → Design (new Settings pane, see §8)
 

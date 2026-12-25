@@ -26,7 +26,7 @@ public struct TouchpadGesture: Hashable, Sendable {
     }
 
     public var spokenDescription: String {
-        let swipe = direction == .left ? "Swipe left with four fingers" : "Swipe right with four fingers"
+        let swipe = direction == .left ? "Swipe left with three fingers" : "Swipe right with three fingers"
         let modifierNames = KeyCombo.spokenNames(forModifiers: modifiers)
         guard !modifierNames.isEmpty else { return swipe }
         return "\(swipe) while holding \(modifierNames.formatted(.list(type: .and).locale(Locale(identifier: "en_US"))))"

@@ -14,8 +14,8 @@ public struct TouchingFinger: Equatable, Sendable {
     }
 }
 
-public struct FourFingerSwipeRecognizer: Sendable {
-    public static let fingerCount = 4
+public struct SwipeRecognizer: Sendable {
+    public static let fingerCount = 3
     public static let minimumTravel = 0.10
     public static let horizontalDominance = 2.0
 

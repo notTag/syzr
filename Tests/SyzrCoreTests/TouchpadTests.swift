@@ -42,13 +42,22 @@ private func swipes(_ frames: [[TouchingFinger]]) -> [SwipeDirection] {
         #expect(swipes([hand(), hand(4), [], hand(), hand(x: 0.2)]) == [.right])
     }
 
-    @Test func verticalTravelCancelsUntilLift() {
-        #expect(swipes([hand(), hand(y: 0.12), hand(x: 0.4, y: 0.12)]).isEmpty)
-        #expect(swipes([hand(), hand(y: -0.12), [], hand(), hand(x: 0.2)]) == [.right])
+    @Test func upAndDownFire() {
+        #expect(swipes([hand(), hand(y: 0.08), hand(y: 0.16)]) == [.up])
+        #expect(swipes([hand(), hand(y: -0.08), hand(y: -0.16)]) == [.down])
+    }
+
+    @Test func turningAfterASwipeDoesNotFireAgain() {
+        #expect(swipes([hand(), hand(y: 0.16), hand(x: 0.4, y: 0.16)]) == [.up])
+    }
+
+    @Test func shortVerticalTravelDoesNotFire() {
+        #expect(swipes([hand(), hand(y: 0.14)]).isEmpty)
     }
 
     @Test func diagonalTravelDoesNotFire() {
         #expect(swipes([hand(), hand(x: 0.12, y: 0.08)]).isEmpty)
+        #expect(swipes([hand(), hand(x: 0.09, y: 0.16)]).isEmpty)
     }
 
     @Test func pinchDoesNotFire() {
@@ -79,6 +88,13 @@ private func swipes(_ frames: [[TouchingFinger]]) -> [SwipeDirection] {
         #expect(TouchpadGesture.action(for: .right, modifiers: 0) == .moveRight)
     }
 
+    @Test func verticalSwipesFillAndCenter() {
+        #expect(TouchpadGesture.action(for: .up, modifiers: 0) == .fill)
+        #expect(TouchpadGesture.action(for: .down, modifiers: 0) == .center)
+        #expect(TouchpadGesture.action(for: .up, modifiers: hyper) == nil)
+        #expect(TouchpadGesture.action(for: .down, modifiers: hyper) == nil)
+    }
+
     @Test func hyperSwipesExtend() {
         #expect(TouchpadGesture.action(for: .left, modifiers: hyper) == .extendLeft)
         #expect(TouchpadGesture.action(for: .right, modifiers: hyper) == .extendRight)
@@ -92,10 +108,10 @@ private func swipes(_ frames: [[TouchingFinger]]) -> [SwipeDirection] {
 
     @Test func textNamesModifiersAndDirection() {
         #expect(TouchpadGesture.all.map(\.symbols) == [
-            "← Swipe left", "→ Swipe right", "⌃⌥⌘ + ← Swipe left", "⌃⌥⌘ + → Swipe right",
+            "← Swipe left", "→ Swipe right", "↑ Swipe up", "↓ Swipe down", "⌃⌥⌘ + ← Swipe left", "⌃⌥⌘ + → Swipe right",
         ])
         #expect(TouchpadGesture.all[0].spokenDescription == "Swipe left with three fingers")
-        #expect(TouchpadGesture.all[3].spokenDescription == "Swipe right with three fingers while holding Control, Option, and Command")
+        #expect(TouchpadGesture.all[5].spokenDescription == "Swipe right with three fingers while holding Control, Option, and Command")
     }
 }
 

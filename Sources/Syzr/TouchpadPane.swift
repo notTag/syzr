@@ -17,7 +17,7 @@ struct TouchpadPane: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Touchpad bindings").font(.headline)
-                    Text("Swipe left or right with three fingers to move or resize the focused window.")
+                    Text("Swipe with three fingers to move or resize the focused window.")
                         .foregroundStyle(.secondary)
                     if let saveError = model.saveError {
                         Text(saveError).foregroundStyle(.red)
@@ -91,9 +91,9 @@ private struct SpacesSwipeNote: View {
     private static let trackpadSettings = URL(string: "x-apple.systempreferences:com.apple.Trackpad-Settings.extension")!
 
     private let advice = """
-    macOS may also use this swipe to switch Spaces. To stop both from happening, set “Swipe between \
-    spaces” (“Swipe between full-screen applications” on older versions) to four fingers in System \
-    Settings > Trackpad > More Gestures.
+    macOS may also use these swipes. To stop both from happening, set “Swipe between spaces” \
+    (“Swipe between full-screen applications” on older versions), “Mission Control” and “App Exposé” \
+    to four fingers or Off in System Settings > Trackpad > More Gestures.
     """
 
     var body: some View {

@@ -1,5 +1,5 @@
 public enum SwipeDirection: Sendable {
-    case left, right
+    case left, right, up, down
 }
 
 public struct TouchingFinger: Equatable, Sendable {
@@ -16,18 +16,14 @@ public struct TouchingFinger: Equatable, Sendable {
 
 public struct SwipeRecognizer: Sendable {
     public static let fingerCount = 3
-    public static let minimumTravel = 0.10
-    public static let horizontalDominance = 2.0
+    public static let minimumHorizontalTravel = 0.10
+    public static let minimumVerticalTravel = 0.15
+    public static let axisDominance = 2.0
 
     private enum Phase {
         case idle
         case tracking(start: [Int: TouchingFinger])
         case waitingForLift
-    }
-
-    private enum Verdict {
-        case undecided, vertical
-        case swipe(SwipeDirection)
     }
 
     private var phase = Phase.idle
@@ -52,19 +48,12 @@ public struct SwipeRecognizer: Sendable {
             phase = .tracking(start: Dictionary(fingers.map { ($0.id, $0) }) { first, _ in first })
             return nil
         }
-        switch Self.judge(fingers, from: start) {
-        case .undecided:
-            return nil
-        case .vertical:
-            phase = .waitingForLift
-            return nil
-        case .swipe(let direction):
-            phase = .waitingForLift
-            return direction
-        }
+        guard let direction = Self.direction(of: fingers, from: start) else { return nil }
+        phase = .waitingForLift
+        return direction
     }
 
-    private static func judge(_ fingers: [TouchingFinger], from start: [Int: TouchingFinger]) -> Verdict {
+    private static func direction(of fingers: [TouchingFinger], from start: [Int: TouchingFinger]) -> SwipeDirection? {
         let horizontalTravels = fingers.map { $0.x - (start[$0.id]?.x ?? $0.x) }
         let verticalTravels = fingers.map { $0.y - (start[$0.id]?.y ?? $0.y) }
         let horizontalTravel = average(horizontalTravels)
@@ -72,14 +61,21 @@ public struct SwipeRecognizer: Sendable {
         let horizontalDistance = abs(horizontalTravel)
         let verticalDistance = abs(verticalTravel)
 
-        if verticalDistance >= minimumTravel && verticalDistance > horizontalDistance {
-            return .vertical
+        let isHorizontal = horizontalDistance >= minimumHorizontalTravel
+            && horizontalDistance >= axisDominance * verticalDistance
+        if isHorizontal && moveTogether(horizontalTravels) {
+            return horizontalTravel < 0 ? .left : .right
         }
-        let isFarEnough = horizontalDistance >= minimumTravel
-        let isMostlyHorizontal = horizontalDistance >= horizontalDominance * verticalDistance
-        let fingersMoveTogether = horizontalTravels.allSatisfy { $0 * horizontalTravel > 0 }
-        guard isFarEnough && isMostlyHorizontal && fingersMoveTogether else { return .undecided }
-        return .swipe(horizontalTravel < 0 ? .left : .right)
+        let isVertical = verticalDistance >= minimumVerticalTravel
+            && verticalDistance >= axisDominance * horizontalDistance
+        if isVertical && moveTogether(verticalTravels) {
+            return verticalTravel < 0 ? .down : .up
+        }
+        return nil
+    }
+
+    private static func moveTogether(_ travels: [Double]) -> Bool {
+        travels.allSatisfy { $0 > 0 } || travels.allSatisfy { $0 < 0 }
     }
 
     private static func average(_ values: [Double]) -> Double {

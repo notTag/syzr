@@ -4,6 +4,9 @@
 > macOS can move its Spaces swipe to four fingers only, which frees three fingers and keeps both gestures.
 > Read "four fingers" below as three, and "fifth finger" as fourth. In §5, the note tells users to set the
 > macOS gesture to four fingers instead of Off. Four-finger swipes now do nothing in SYZR.
+>
+> **Added 2026-12-25 (user request): swipe up = Fullscreen (`fill`), swipe down = Center, no modifiers.**
+> This replaces the rule that vertical travel cancels a gesture. The note also covers Mission Control and App Exposé.
 
 Branch: `t32-four-finger-touch` · Worktree: `/Users/nicktag/Code/Projects/syzr/.worktrees/t32`
 Status after PRD: → Design (new Settings pane, see §8)

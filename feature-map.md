@@ -21,8 +21,8 @@
 - Screen resolution + AX/AppKit coordinate flip — `Sources/SyzrCore/Displays.swift`
 
 ## Trackpad swipes — #32
-- Three-finger swipe left / right → move left / right; with exactly ⌃⌥⌘ held → extend left / right; other modifiers do nothing — `Sources/SyzrCore/TouchpadGesture.swift`
-- Recognizer: one swipe per touch, fires at 10% travel, cancels on a fourth finger or vertical travel — `Sources/SyzrCore/SwipeRecognizer.swift`
+- Three-finger swipe left / right → move left / right; up → fullscreen; down → center; left / right with exactly ⌃⌥⌘ held → extend left / right; other modifiers do nothing — `Sources/SyzrCore/TouchpadGesture.swift`
+- Recognizer: one swipe per touch, fires at 10% of the width or 15% of the height, cancels on a fourth finger — `Sources/SyzrCore/SwipeRecognizer.swift`
 - Raw touches from the private MultitouchSupport framework, loaded at runtime; Magic Mouse excluded — `Sources/Syzr/MultitouchLibrary.swift`
 - Restarts after wake and trackpad connect/disconnect; stops listening when off — `Sources/Syzr/TrackpadSwipeMonitor.swift`
 - Runs the hotkey handlers, ignored while recording a shortcut — `Sources/Syzr/main.swift`
@@ -60,7 +60,7 @@
 - General: Launch at Login toggle, state from `SMAppService.mainApp.status`, re-read when the window becomes key, hidden outside an app bundle — #2 — `Sources/Syzr/LoginItem.swift`, `Sources/Syzr/GeneralPane.swift`
 - General: Center width (10–100%, field + stepper, saved as `centerWidth` in config.json, used by ⌃⌥⌘C) — #26 — `Sources/Syzr/GeneralPane.swift`, `Sources/SyzrCore/Layout.swift`
 - About: version from the app bundle (`Development build` outside one), description — `Sources/Syzr/AboutPane.swift`
-- Touchpad bindings: on/off toggle, the four gestures, macOS Spaces swipe note with Open Trackpad Settings… — #32 — `Sources/Syzr/TouchpadPane.swift`
+- Touchpad bindings: on/off toggle, the six gestures, macOS gesture conflict note with Open Trackpad Settings… — #32 — `Sources/Syzr/TouchpadPane.swift`
 - Keybindings: every action's shortcuts — `Sources/Syzr/SettingsWindow.swift`
 - Rows follow `HotKeyAction` case order, Extend actions together — #17 — `Sources/SyzrCore/Config.swift`
 - Record, add, remove, reset shortcuts; SYZR hotkeys suspended while recording, switching section cancels — `Sources/Syzr/SettingsWindow.swift`

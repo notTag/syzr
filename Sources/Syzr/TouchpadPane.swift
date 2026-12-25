@@ -93,7 +93,8 @@ private struct SpacesSwipeNote: View {
     private let advice = """
     macOS may also use these swipes. To stop both from happening, set “Swipe between spaces” \
     (“Swipe between full-screen applications” on older versions), “Mission Control” and “App Exposé” \
-    to four fingers or Off in System Settings > Trackpad > More Gestures.
+    to four fingers or Off in System Settings > Trackpad > More Gestures. \
+    Swipes are ignored while three-finger drag is on.
     """
 
     var body: some View {

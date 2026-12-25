@@ -25,7 +25,7 @@
 - Recognizer: one swipe per touch, fires at 10% of the width or 15% of the height, cancels on a fourth finger — `Sources/SyzrCore/SwipeRecognizer.swift`
 - Raw touches from the private MultitouchSupport framework, loaded at runtime; Magic Mouse excluded — `Sources/Syzr/MultitouchLibrary.swift`
 - Restarts after wake and trackpad connect/disconnect; stops listening when off — `Sources/Syzr/TrackpadSwipeMonitor.swift`
-- Runs the hotkey handlers, ignored while recording a shortcut — `Sources/Syzr/main.swift`
+- Runs the hotkey handlers, ignored while recording a shortcut or while macOS three-finger drag is on — `Sources/Syzr/main.swift`
 
 ## Config file — #3
 - `~/Library/Application Support/SYZR/config.json`, written with defaults on first launch — `Sources/Syzr/ConfigFile.swift`

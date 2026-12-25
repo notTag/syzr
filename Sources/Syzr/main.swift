@@ -39,11 +39,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func perform(_ direction: SwipeDirection) {
-        guard !isRecordingShortcut else { return }
+        guard !isRecordingShortcut, !threeFingerDragIsOn else { return }
         let heldModifiers = NSEvent.modifierFlags.carbonModifiers
         guard let action = TouchpadGesture.action(for: direction, modifiers: heldModifiers) else { return }
         let runAction = handler(for: action)
         runAction()
+    }
+
+    private var threeFingerDragIsOn: Bool {
+        let trackpadDomains = ["com.apple.AppleMultitouchTrackpad", "com.apple.driver.AppleBluetoothMultitouch.trackpad"]
+        return trackpadDomains.contains { domain in
+            CFPreferencesCopyAppValue("TrackpadThreeFingerDrag" as CFString, domain as CFString) as? Bool == true
+        }
     }
 
     private func connectSettings() {

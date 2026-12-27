@@ -10,28 +10,36 @@ public struct KeyCombo: Hashable, Sendable {
     }
 
     public static func parse(_ text: String) throws -> KeyCombo {
-        let tokens = text.split(separator: "+", omittingEmptySubsequences: false)
-            .map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
-        if tokens.contains("") {
-            throw ConfigError("empty token in \"\(text)\"")
-        }
+        let tokens = try plusSeparatedTokens(text)
         let typedKeyName = tokens[tokens.count - 1]
         let keyName = keyAliases[typedKeyName] ?? typedKeyName
         guard let keyCode = keyCodes[keyName] else {
             throw ConfigError("unknown key \"\(keyName)\"")
         }
-        var modifiers = 0
-        for modifierName in tokens.dropLast() {
-            guard let modifier = modifierMasks[modifierName] else {
-                throw ConfigError("unknown modifier \"\(modifierName)\"")
-            }
-            modifiers |= modifier
-        }
+        let modifiers = try parseModifiers(tokens.dropLast())
         let nonShiftModifiers = modifiers & ~shiftKey
         guard nonShiftModifiers != 0 else {
             throw ConfigError("\"\(text)\" needs ctrl, option or cmd")
         }
         return KeyCombo(keyCode: keyCode, modifiers: modifiers)
+    }
+
+    static func plusSeparatedTokens(_ text: String) throws -> [String] {
+        let tokens = text.split(separator: "+", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+        if tokens.contains("") {
+            throw ConfigError("empty token in \"\(text)\"")
+        }
+        return tokens
+    }
+
+    static func parseModifiers(_ names: some Sequence<String>) throws -> Int {
+        try names.reduce(0) { modifiers, name in
+            guard let modifier = modifierMasks[name] else {
+                throw ConfigError("unknown modifier \"\(name)\"")
+            }
+            return modifiers | modifier
+        }
     }
 
     static let modifierMasks: [String: Int] = [
@@ -93,8 +101,16 @@ extension KeyCombo {
     }
 
     public var canonicalText: String {
-        let modifierNames = Self.canonicalModifierOrder.filter { modifiers & $0.mask != 0 }.map(\.name)
+        let modifierNames = Self.canonicalNames(forModifiers: modifiers)
         return (modifierNames + [keyName]).joined(separator: "+")
+    }
+
+    static func canonicalText(forModifiers modifiers: Int) -> String {
+        canonicalNames(forModifiers: modifiers).joined(separator: "+")
+    }
+
+    private static func canonicalNames(forModifiers modifiers: Int) -> [String] {
+        canonicalModifierOrder.filter { modifiers & $0.mask != 0 }.map(\.name)
     }
 
     public var symbols: String {

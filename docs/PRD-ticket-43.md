@@ -1,7 +1,7 @@
 # PRD: Normalize SYZR icons (Ticket #43)
 
 Branch: `t43-normalize-syzr-icons` · Worktree: `/Users/nicktag/Code/Projects/syzr/.worktrees/t43`
-Next lane: Design (the ticket has visible UI changes), once the open question in section 7 is answered
+Next lane: Design (the ticket has visible UI changes)
 
 PRD needed: yes, short. Two repos change (`syzr` app + `syzr-website`).
 Design needed: yes, small. The mark is final; Design settles the tile padding and the 16/32 px versions.
@@ -74,9 +74,11 @@ looks broken when macOS asks them to grant Accessibility access.
 Two PRs: one in `syzr` (icns, bundle.sh, AboutPane), one in `syzr-website` (favicon set).
 Neither blocks the other.
 
-## 7. Open question
+## 7. Decisions
 
-1. Tickets #37 and #39 also add `AppIcon.icns` and `CFBundleIconFile` in `bundle.sh`, from different artwork: #37 wants
-   an original icon starting from the blue About tile, #39 uses the gradient "S" (`brand/syzr-logo.svg`), which it
-   mistakes for the header mark. Should #43 own the app icon, with #37 and #39 closed as duplicates?
-   Recommended: yes. #43 has the attached image and covers everything both need.
+- Artwork (user, 2026-12-27): the app icon follows the image attached to #43, not #37's new design or #39's gradient "S".
+- Overlap: #37 and #39 also plan `AppIcon.icns` and `CFBundleIconFile` in `bundle.sh`. Whether they get closed is being
+  asked separately and doesn't block this ticket. Before starting, check `main`: if either has merged, reuse its
+  `bundle.sh` wiring and replace the artwork.
+
+Open questions: none.

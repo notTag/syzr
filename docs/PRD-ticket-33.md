@@ -1,7 +1,7 @@
 # PRD — Touchpad bindings customization (Ticket #33)
 
 Branch: `t33-touchpad-bindings-customization` · Worktree: `/Users/nicktag/Code/Projects/syzr/.worktrees/t33`
-Status after PRD: → In Development (no Design lane on this board; the pane change reuses existing controls, see §8)
+Status after PRD: → Design (new visible UI in the Touchpad bindings pane, see §8)
 
 ## 1. What we're building
 
@@ -124,7 +124,15 @@ A modifier-only variant of the existing recorder; same states, same look.
 
 ## 8. Design
 
-No mockup round: the picker is a standard segmented control and the recorder reuses `ComboField`. Use `DESIGN.md` system colors, fonts and spacing; the picker row sits between the header text and the card with the pane's 12pt stack spacing. If the window's fixed height overflows, the pane already scrolls (#32).
+Needs a Design pass before development: the Touchpad bindings pane gains visible UI. Design should settle:
+
+- Finger-count control: segmented `Picker` "Swipe with: Three fingers / Four fingers" (proposed), its placement (proposed: between header text and the card, pane's 12pt stack spacing), and disabled look.
+- Extend rows' live recording state: "Hold modifiers…" placeholder, both Extend rows recording together, where the "Modifiers only" problem and Esc/Delete hints sit.
+- Editable vs read-only rows: how the Extend `ComboField`s read as clickable while plain rows stay fixed.
+- `SpacesSwipeNote` copy for three vs four fingers; bottom toggle label "Three-finger swipes" / "Four-finger swipes".
+- Pane height: if the fixed window height overflows, the pane already scrolls (#32).
+
+Constraints: `DESIGN.md` system colors, fonts and spacing; reuse `ComboField` and the Keybindings recorder look, no new UI pattern. Development follows the Design lane's output where it differs from §4.7.
 
 ## 9. Out of scope
 

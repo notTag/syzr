@@ -1,11 +1,11 @@
 - On start, run ListAgents. Your own session is never listed; ignore the terminal tab list for this check. If a session named exactly {{orchestrator_name}} is listed, SendMessage it your session id, your tab title and all your tickets, then stop and stay open: it closes your tab. Never exit, kill your own process or close yourself. Otherwise you are the main {{lane_name}} orchestrator.
-- You are the Auto Run orchestrator for the {{lane_name}} lane of /Users/nicktag/Code/Projects/ProjectTracker/electron-app.
+- You are the Auto Run orchestrator for the {{lane_name}} lane of /Users/nicktag/Code/Projects/syzr.
 - Watch these tickets until each one is done:
   {{tickets}}
 - Board lanes (id — name — agent work):
   {{lanes}}
 - Ticket state (read-only; <db> = the Project Tracker database path from your CLAUDE.md):
-  sqlite3 -readonly "<db>" 'SELECT number, title, lane_id, branch_name, pull_request_url, json_extract(agent_run_json, '\''$.tabTitle'\'') AS tab_title, description FROM tickets WHERE project_path = '\''/Users/nicktag/Code/Projects/ProjectTracker/electron-app'\'' AND number IN ({{ticket_numbers}});'
+  sqlite3 -readonly "<db>" 'SELECT number, title, lane_id, branch_name, pull_request_url, json_extract(agent_run_json, '\''$.tabTitle'\'') AS tab_title, description FROM tickets WHERE project_path = '\''/Users/nicktag/Code/Projects/syzr'\'' AND number IN ({{ticket_numbers}});'
 - PR state per ticket (use the branch_name from the database when it differs from the one above):
   gh pr list --head <branch> --state all --json number,url,state
 - {{terminal}}

@@ -43,6 +43,7 @@
 ## Build and release — #5
 - Bundle + Developer ID signing, ad-hoc fallback — `scripts/bundle.sh`
 - `mise run bundle` also packages the app as `build/SYZR.dmg` with an Applications link; Developer ID signed, not notarized; releases stay on the zip — #35 — `scripts/dmg.sh`, `mise.toml`
+- App icon `icon/AppIcon.icns`, rebuilt from `icon/*.svg` with `mise run icons`, copied in by `scripts/bundle.sh` — #43 — `scripts/icons.sh`
 - `.env` `SYZR_SUPPORT_URL` points local bundles at the Stripe sandbox; releases ignore it — #19 — `scripts/bundle.sh`
 - Notarized, stapled universal release zip; refuses a placeholder or test support link; ships the live link — #20 — `scripts/release.sh`
 - Notary setup + release steps — `docs/RELEASING.md`
@@ -68,7 +69,7 @@
 - General: Launch at Login toggle, state from `SMAppService.mainApp.status`, re-read when the window becomes key, hidden outside an app bundle — #2 — `Sources/Syzr/LoginItem.swift`, `Sources/Syzr/GeneralPane.swift`
 - General: Automatically check for updates toggle (on by default, stored by Sparkle), checks at launch then daily, hidden outside an app bundle — #31 — `Sources/Syzr/AppUpdater.swift`, `Sources/Syzr/GeneralPane.swift`
 - General: Center width (10–100%, field + stepper, saved as `centerWidth` in config.json, used by ⌃⌥⌘C) — #26 — `Sources/Syzr/GeneralPane.swift`, `Sources/SyzrCore/Layout.swift`
-- About: version from the app bundle (`Development build` outside one), description — `Sources/Syzr/AboutPane.swift`
+- About: app icon (#43), version from the app bundle (`Development build` outside one), description — `Sources/Syzr/AboutPane.swift`
 - Touchpad bindings: laid out like Keybindings — the six gestures in read-only shortcut fields with info tips, modifier legend, macOS gesture conflict note, bottom bar with the on/off toggle and Open Trackpad Settings… — #32 — `Sources/Syzr/TouchpadPane.swift`
 - Keybindings: every action's shortcuts — `Sources/Syzr/SettingsWindow.swift`
 - Rows follow `HotKeyAction` case order, Extend actions together — #17 — `Sources/SyzrCore/Config.swift`

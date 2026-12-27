@@ -83,7 +83,7 @@ Neither blocks the other.
 
 ## 8. Design (2026-12-27)
 
-Final vectors: `docs/design/ticket-43/`. Use these files, not SVG copied out of Stitch. Screens are attached to the
+Final vectors: `icon/` in this repo (app icon), `public/favicon.svg` and `brand/` in `syzr-website` (web icons). Use these files, not SVG copied out of Stitch. Screens are attached to the
 ticket as Design 1 to 3, from Stitch project `6363095307655171820`:
 
 | Attachment | Shows | Stitch screen |

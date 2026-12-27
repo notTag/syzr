@@ -13,7 +13,7 @@ description = "Release build → build/SYZR.app, packaged as build/SYZR.dmg, Dev
 run = "scripts/bundle.sh && scripts/dmg.sh"
 
 [tasks.publish]
-description = "Mirror every GitHub release zip to the syzr Cloudflare Worker (scripts/publish-cf.sh)"
+description = "Mirror every GitHub release zip and DMG to the syzr Cloudflare Worker (scripts/publish-cf.sh)"
 run = "scripts/publish-cf.sh"
 
 [tasks.run]
@@ -26,13 +26,13 @@ description = "Remove .build/ and build/; refuses extra args"
 run = "sh -c 'test $# -eq 0 && rm -rf .build build' clean"
 
 [tasks."release:major"]
-description = "Bump major from the latest v* tag, notarize (scripts/release.sh), publish GitHub release + tag"
+description = "Bump major from the latest v* tag, notarize the zip and DMG (scripts/release.sh), publish GitHub release + tag"
 run = "scripts/release-bump.sh major"
 
 [tasks."release:minor"]
-description = "Bump minor from the latest v* tag, notarize (scripts/release.sh), publish GitHub release + tag"
+description = "Bump minor from the latest v* tag, notarize the zip and DMG (scripts/release.sh), publish GitHub release + tag"
 run = "scripts/release-bump.sh minor"
 
 [tasks."release:patch"]
-description = "Bump patch from the latest v* tag, notarize (scripts/release.sh), publish GitHub release + tag"
+description = "Bump patch from the latest v* tag, notarize the zip and DMG (scripts/release.sh), publish GitHub release + tag"
 run = "scripts/release-bump.sh patch"

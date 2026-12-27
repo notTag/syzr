@@ -70,7 +70,7 @@
 - General: Launch at Login toggle, state from `SMAppService.mainApp.status`, re-read when the window becomes key, hidden outside an app bundle — #2 — `Sources/Syzr/LoginItem.swift`, `Sources/Syzr/GeneralPane.swift`
 - General: Automatically check for updates toggle (on by default, stored by Sparkle), checks at launch then daily, hidden outside an app bundle — #31 — `Sources/Syzr/AppUpdater.swift`, `Sources/Syzr/GeneralPane.swift`
 - General: Center width (10–100%, field + stepper, saved as `centerWidth` in config.json, used by ⌃⌥⌘C) — #26 — `Sources/Syzr/GeneralPane.swift`, `Sources/SyzrCore/Layout.swift`
-- About: version from the app bundle (`Development build` outside one), description — `Sources/Syzr/AboutPane.swift`
+- About: version from the app bundle (`Development build` outside one), description, Report an Issue link (new GitHub issue prefilled with SYZR and macOS versions), support email link — #41 — `Sources/Syzr/AboutPane.swift`
 - Touchpad bindings: laid out like Keybindings — the six gestures in read-only shortcut fields with info tips, modifier legend, macOS gesture conflict note, bottom bar with the on/off toggle and Open Trackpad Settings… — #32 — `Sources/Syzr/TouchpadPane.swift`
 - Keybindings: every action's shortcuts — `Sources/Syzr/SettingsWindow.swift`
 - Rows follow `HotKeyAction` case order, Extend actions together — #17 — `Sources/SyzrCore/Config.swift`

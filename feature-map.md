@@ -39,6 +39,7 @@
 
 ## Build and release — #5
 - Bundle + Developer ID signing, ad-hoc fallback — `scripts/bundle.sh`
+- `mise run bundle` also packages the app as `build/SYZR.dmg` with an Applications link; Developer ID signed, not notarized; releases stay on the zip — #35 — `scripts/dmg.sh`, `mise.toml`
 - `.env` `SYZR_SUPPORT_URL` points local bundles at the Stripe sandbox; releases ignore it — #19 — `scripts/bundle.sh`
 - Notarized, stapled universal release zip; refuses a placeholder or test support link; ships the live link — #20 — `scripts/release.sh`
 - Notary setup + release steps — `docs/RELEASING.md`
@@ -80,5 +81,5 @@
 - Worktrees under `.worktrees/` without their own `mise.toml` fall back to the main checkout's, and tasks run there: merge main first
 - `mise run clean` fails on extra args instead of deleting them; chain with `mise run clean && mise run test`
 - `mise run test -- --filter ConfigTests` passes args through to `scripts/test.sh`
-- `scripts/test.sh`, `scripts/bundle.sh` stay the source of truth; mise only wraps them
+- `scripts/test.sh`, `scripts/bundle.sh`, `scripts/dmg.sh` stay the source of truth; mise only wraps them
 - `mise run run` launches the raw debug binary, so Accessibility is granted to the terminal, not SYZR.app

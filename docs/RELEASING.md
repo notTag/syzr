@@ -31,6 +31,17 @@ and run `scripts/bundle.sh`. Git ignores `.env`, and `release.sh` passes its own
 Check the signature with `codesign -d -r- build/SYZR.app`. It should show
 `anchor apple generic and certificate leaf[subject.OU] = <team-id>`, not `cdhash`.
 
+### Disk image
+
+`mise run bundle` runs `scripts/bundle.sh`, then `scripts/dmg.sh`, which packages the app and an Applications link
+into `build/SYZR.dmg`. The DMG is signed when the app has a Developer ID signature, otherwise left unsigned.
+Releases don't use it. Before handing one to someone:
+
+- It is not notarized. macOS blocks a downloaded copy until the user allows it in System Settings → Privacy & Security.
+  The release zip is notarized and has no such step.
+- It only runs on this Mac's architecture. For both, use `SYZR_ARCHS="arm64 x86_64" mise run bundle`.
+- `SYZR_SUPPORT_URL` in `.env` is built into the app, so remove a Stripe sandbox link first.
+
 ## One-time setup
 
 1. Check that a Developer ID identity exists:

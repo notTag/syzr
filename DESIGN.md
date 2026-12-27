@@ -1,6 +1,6 @@
-# SYZR Design — Settings window
+# SYZR Design — Settings window and copied notice
 
-How the Settings window looks and is built. Build a new pane from this file alone; the code is the
+How the Settings window looks and is built, plus the menu bar's "Copied to clipboard!" notice (section 9). Build a new pane from this file alone; the code is the
 source of truth if the two ever disagree. Menu bar dropdown is a plain system `NSMenu` and is out of
 scope.
 
@@ -183,6 +183,7 @@ Under a `ComboField`, `VStack(alignment: .trailing, spacing: 2)`, text `.caption
   shadow black 0.2 opacity, radius 6, y 3.
 - Placed 5pt below the icon, left-aligned to it; flips above if it doesn't fit. Not hit-testable,
   hidden from accessibility (the icon carries the text as its accessibility value).
+- Fill, stroke, radius and shadow come from `.bubbleSurface()`, shared with the copied notice (section 9).
 - Enable on a container with `.presentsInfoTips(from: model)`.
 
 ### "Reloaded" confirmation (`GeneralPane.swift`)
@@ -210,7 +211,7 @@ Spacing inside a Keybindings row: `HStack(alignment: .top, spacing: 12)`; title 
 SYZR's theme system is the macOS appearance: no custom theme, palette or app-level appearance
 override. Light/dark comes from System Settings → Appearance, and `Color.accentColor` follows the
 user's accent color. Semantic `NSColor`s resolve per appearance on their own; the one explicit
-branch is `InfoBubble`, which reads `@Environment(\.colorScheme)` to pick its fill. A new pane
+branch is `bubbleSurface()`, which reads `@Environment(\.colorScheme)` to pick its fill. A new pane
 needs no theme code: use the colors below and check both appearances.
 
 | Meaning | Color |
@@ -263,3 +264,16 @@ Example: a "Modes" pane.
 - Hard-code RGB colors or add new corner radii.
 - Add a second sidebar style, a toolbar, or make the window resizable.
 - Use `.link` buttons for anything but "apply a suggestion" actions.
+
+## 9. Copied notice (`CopiedNotice.swift`)
+
+Floating "Copied to clipboard!" bubble, shown after Share SYZR copies its message.
+
+- `HStack(spacing: 4)`: green `checkmark`, text in `.primary`, both `.callout`. Padding 10 × 8, `.bubbleSurface()`.
+- Centered under the menu bar item, 5pt below the menu bar, at least 8pt from the screen's side edges.
+  Full screen or auto-hidden menu bar: same spot, it stays when the menu bar slides away.
+- Visible for 2 seconds; sharing again restarts the time, notices never stack.
+- Fades in and out over 0.15 seconds; no fade with Reduce Motion.
+- Borderless non-activating `NSPanel` at status bar level: click-through, never takes focus, shows on
+  every Space and while the app is hidden.
+- VoiceOver announces the text.

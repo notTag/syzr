@@ -19,7 +19,7 @@ ditto "$app" "$staging_directory/SYZR.app"
 ln -s /Applications "$staging_directory/Applications"
 hdiutil create -volname SYZR -srcfolder "$staging_directory" -format UDZO -ov "$disk_image"
 
-app_signature="$(codesign -dvv "$app" 2>&1)"
+app_signature="$(codesign -dvv "$app" 2>&1 || true)"
 developer_id="$(echo "$app_signature" | sed -n 's/^Authority=\(Developer ID Application.*\)/\1/p')"
 
 if [ -n "$developer_id" ]; then

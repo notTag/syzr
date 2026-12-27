@@ -28,16 +28,23 @@ public struct Config: Equatable, Sendable {
     public let defaultedActions: Set<HotKeyAction>
     public let centerWidth: Int
     public let touchpadSwipes: Bool
+    public let touchpadFingers: Int
+    public let touchpadModifiers: Int
 
     public static let centerWidthRange = 10...100
     public static let defaultCenterWidth = 52
     public static let defaultTouchpadSwipes = true
+    public static let touchpadFingerCounts = [3, 4]
+    public static let defaultTouchpadFingers = 3
+    public static let defaultTouchpadModifiers = TouchpadGesture.defaultExtendModifiers
 
     public static let defaultJSON = """
     {
       "modes": [1, 2, 5, 10, 25],
       "centerWidth": 52,
       "touchpadSwipes": true,
+      "touchpadFingers": 3,
+      "touchpadModifiers": "ctrl+option+cmd",
       "bindings": {
         "cycleMode":       ["ctrl+option+cmd+0"],
         "grow":            ["ctrl+option+cmd+="],
@@ -85,7 +92,7 @@ public struct Config: Equatable, Sendable {
         return (kept, duplicates)
     }
 
-    private static let topLevelKeys: Set<String> = ["modes", "centerWidth", "touchpadSwipes", "bindings"]
+    private static let topLevelKeys: Set<String> = ["modes", "centerWidth", "touchpadSwipes", "touchpadFingers", "touchpadModifiers", "bindings"]
 
     private static func jsonObject(from data: Data) throws -> [String: Any] {
         let parsed: Any
@@ -111,6 +118,8 @@ public struct Config: Equatable, Sendable {
         defaultedActions = parsedBindings?.defaultedActions ?? Set(HotKeyAction.allCases)
         centerWidth = try root["centerWidth"].map(Self.parseCenterWidth) ?? Self.defaultCenterWidth
         touchpadSwipes = try root["touchpadSwipes"].map(Self.parseTouchpadSwipes) ?? Self.defaultTouchpadSwipes
+        touchpadFingers = try root["touchpadFingers"].map(Self.parseTouchpadFingers) ?? Self.defaultTouchpadFingers
+        touchpadModifiers = try root["touchpadModifiers"].map(Self.parseTouchpadModifiers) ?? Self.defaultTouchpadModifiers
     }
 
     private static func parseTouchpadSwipes(_ value: Any) throws -> Bool {
@@ -118,6 +127,27 @@ public struct Config: Equatable, Sendable {
             throw ConfigError("must be true or false").at("touchpadSwipes")
         }
         return number.boolValue
+    }
+
+    private static func parseTouchpadFingers(_ value: Any) throws -> Int {
+        guard let fingerCount = exactInteger(value), touchpadFingerCounts.contains(fingerCount) else {
+            throw ConfigError("must be 3 or 4").at("touchpadFingers")
+        }
+        return fingerCount
+    }
+
+    private static func parseTouchpadModifiers(_ value: Any) throws -> Int {
+        guard let text = value as? String else {
+            throw ConfigError("must be a string like \"ctrl+option+cmd\"").at("touchpadModifiers")
+        }
+        do {
+            let names = text.isEmpty ? [] : try KeyCombo.plusSeparatedTokens(text)
+            let modifiers = try KeyCombo.parseModifiers(names)
+            guard modifiers != 0 else { throw ConfigError("needs at least one modifier") }
+            return modifiers
+        } catch let error as ConfigError {
+            throw error.at("touchpadModifiers")
+        }
     }
 
     private static func parseCenterWidth(_ value: Any) throws -> Int {

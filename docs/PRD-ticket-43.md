@@ -81,4 +81,37 @@ Neither blocks the other.
   asked separately and doesn't block this ticket. Before starting, check `main`: if either has merged, reuse its
   `bundle.sh` wiring and replace the artwork.
 
+## 8. Design (2026-12-27)
+
+Final vectors: `docs/design/ticket-43/`. Use these files, not SVG copied out of Stitch. Screens are attached to the
+ticket as Design 1 to 3, from Stitch project `6363095307655171820`:
+
+| Attachment | Shows | Stitch screen |
+|---|---|---|
+| Design 1 | Icon spec sheet: master, sizes, web icons | `5e2bdc08a3354dffa767ffdbc2efe331` |
+| Design 2 | About pane, light and dark | `c5a9845efc574f7ca9a178389b64d5fc` |
+| Design 3 | Finder, DMG, System Settings, browser tabs, install visual | `447e6d6e50dc4182b40b0de701d422b2` |
+
+| Vector | Produces |
+|---|---|
+| `app-icon-master.svg` | every `.icns` rep of 64 px and up |
+| `app-icon-32.svg` | the 32 px reps: `icon_32x32`, `icon_16x16@2x` |
+| `app-icon-16.svg` | the 16 px rep: `icon_16x16` |
+| `favicon.svg` | website `favicon.svg`, as is |
+| `favicon-32.svg` | website `favicon.png`, 32 × 32 |
+| `apple-touch-icon.svg` | website `apple-touch-icon.png`, 180 × 180 |
+
+- **Tile**: 824 × 824 at (100, 100) on a transparent 1024 canvas, radius 185, `#1d1d1f`. Mark is 70% of the tile's
+  height, centered.
+- **Rim**: 8 px inside the tile edge, white at 14%. `#1d1d1f` is almost the same as dark-mode window backgrounds, so
+  without it the tile disappears in the dark About pane. The 16 and 32 px drawings have no rim: it would only blur them.
+- **Small sizes**: scaling the master to 16 px smears the dots and brackets, so 16 and 32 px are redrawn on whole pixels.
+- **`favicon.svg`**: holds both drawings and switches to the 16 px one at 32 px wide and below, with a media query.
+  Checked in Chrome only; check Safari and Firefox during development.
+- **`apple-touch-icon`**: square corners and no transparency, because iOS rounds the corners itself.
+- **About pane**: 64 × 64 frame. The visible tile is about 52 px because the app icon includes its transparent margin.
+  No background, corner radius or shadow in SwiftUI; keep `.accessibilityHidden(true)`. Text and spacing don't change.
+- **Install visual**: `/favicon.svg` fills the old wrapper's size (`size-16`, and `size-5` in the Accessibility row),
+  with no background or padding.
+
 Open questions: none.

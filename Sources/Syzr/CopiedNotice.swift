@@ -56,7 +56,7 @@ final class CopiedNotice {
 
     private func announce() {
         NSAccessibility.post(
-            element: NSApp as Any,
+            element: panel,
             notification: .announcementRequested,
             userInfo: [
                 .announcement: Self.message,

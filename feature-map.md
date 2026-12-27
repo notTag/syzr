@@ -42,15 +42,17 @@
 
 ## Build and release — #5
 - Bundle + Developer ID signing, ad-hoc fallback — `scripts/bundle.sh`
-- `mise run bundle` also packages the app as `build/SYZR.dmg` with an Applications link; Developer ID signed, not notarized; releases stay on the zip — #35 — `scripts/dmg.sh`, `mise.toml`
+- `mise run bundle` also packages the app as `build/SYZR.dmg` with an Applications link; Developer ID signed, not notarized — #35 — `scripts/dmg.sh`, `mise.toml`
 - App icon `icon/AppIcon.icns`, rebuilt from `icon/*.svg` with `mise run icons`, copied in by `scripts/bundle.sh` — #43 — `scripts/icons.sh`
 - `.env` `SYZR_SUPPORT_URL` points local bundles at the Stripe sandbox; releases ignore it — #19 — `scripts/bundle.sh`
 - Notarized, stapled universal release zip; refuses a placeholder or test support link; ships the live link — #20 — `scripts/release.sh`
+- Notarized, stapled `SYZR-<version>.dmg` next to each release zip — #38 — `scripts/release-dmg.sh`, `scripts/notarize.sh`
 - Notary setup + release steps — `docs/RELEASING.md`
 - `scripts/test-update-feed.sh` checks the empty-feed and release-guard rules — #36
 - `mise run release:major|minor|patch`: bump from the latest `v*` tag (1.0.0 when none), notarize, publish the GitHub release + tag — `scripts/release-bump.sh`, `mise.toml`
 - Support link above the generated release notes — #19 — `scripts/release.sh`, `docs/RELEASING.md`
-- Cloudflare download mirror: every GitHub release zip on the `syzr` Worker, `/latest` redirect — `scripts/publish-cf.sh`, `wrangler.jsonc`
+- Cloudflare download mirror: every GitHub release zip and DMG on the `syzr` Worker; `/latest` redirects to the newest DMG; publish stops if the newest release has none — #38 — `scripts/publish-cf.sh`, `wrangler.jsonc`
+- `scripts/test-publish.sh` checks the missing-DMG guard, redirect, assets and zip-only feed — #38
 - Signed Sparkle update feed `appcast.xml` next to the zips; publish stops if the newest item is unsigned; empty feed until a release includes Sparkle — #31, #36 — `scripts/generate-feed.sh`, feed URL + public key in `scripts/update-feed.sh`
 - Release stops unless its build number is newer than the live feed's; passes on a 404 or empty feed — #31, #36 — `scripts/require-newer-build.sh`
 

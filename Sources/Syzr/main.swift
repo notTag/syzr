@@ -38,15 +38,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func connectTrackpadSwipes() {
         trackpadSwipes.onSwipe = { [unowned self] direction in perform(direction) }
+        applyTouchpadConfig()
+    }
+
+    private func applyTouchpadConfig() {
+        trackpadSwipes.fingerCount = activeConfig.touchpadFingers
         trackpadSwipes.isEnabled = activeConfig.touchpadSwipes
     }
 
     private func perform(_ direction: SwipeDirection) {
-        guard !isRecordingShortcut, !threeFingerDragIsOn else { return }
+        guard !isRecordingShortcut, !threeFingerDragBlocksSwipes else { return }
         let heldModifiers = NSEvent.modifierFlags.carbonModifiers
-        guard let action = TouchpadGesture.action(for: direction, modifiers: heldModifiers) else { return }
+        guard let action = TouchpadGesture.action(
+            for: direction,
+            modifiers: heldModifiers,
+            extendModifiers: activeConfig.touchpadModifiers
+        ) else { return }
         let runAction = handler(for: action)
         runAction()
+    }
+
+    private var threeFingerDragBlocksSwipes: Bool {
+        activeConfig.touchpadFingers == 3 && threeFingerDragIsOn
     }
 
     private var threeFingerDragIsOn: Bool {
@@ -94,7 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusMenu.configProblem = loadConfig()
         statusMenu.use(activeConfig.modes)
         registerHotKeys()
-        trackpadSwipes.isEnabled = activeConfig.touchpadSwipes
+        applyTouchpadConfig()
         showActiveConfigInSettings()
     }
 

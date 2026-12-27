@@ -42,7 +42,9 @@ final class SettingsModel: ObservableObject {
     @Published private(set) var saveError: String?
     @Published var unregisteredCombos: Set<KeyCombo> = []
     @Published private(set) var recordingSlot: Slot?
+    @Published private(set) var isRecordingSwipeModifiers = false
     @Published private(set) var recordingProblem: String?
+    private var largestHeldSwipeModifiers = 0
     @Published var infoTip = InfoTipState()
     @Published var repeatInterval = StoredRepeatInterval.seconds {
         didSet {
@@ -67,20 +69,65 @@ final class SettingsModel: ObservableObject {
 
     var isReadOnly: Bool { problem != nil }
 
+    var isRecording: Bool { recordingSlot != nil || isRecordingSwipeModifiers }
+
     func startRecording(_ slot: Slot) {
-        guard !isReadOnly else { return }
-        if recordingSlot == nil {
+        guard beginRecording() else { return }
+        recordingSlot = slot
+    }
+
+    func startRecordingSwipeModifiers() {
+        guard beginRecording() else { return }
+        isRecordingSwipeModifiers = true
+    }
+
+    private func beginRecording() -> Bool {
+        guard !isReadOnly else { return false }
+        if !isRecording {
             setHotKeysSuspended(true)
         }
-        recordingSlot = slot
-        recordingProblem = nil
+        clearRecordingState()
+        return true
     }
 
     func stopRecording() {
-        guard recordingSlot != nil else { return }
-        recordingSlot = nil
-        recordingProblem = nil
+        guard isRecording else { return }
+        clearRecordingState()
         setHotKeysSuspended(false)
+    }
+
+    private func clearRecordingState() {
+        recordingSlot = nil
+        isRecordingSwipeModifiers = false
+        largestHeldSwipeModifiers = 0
+        recordingProblem = nil
+    }
+
+    func recordSwipeModifiers(held modifiers: Int) {
+        guard isRecordingSwipeModifiers else { return }
+        if modifiers.nonzeroBitCount > largestHeldSwipeModifiers.nonzeroBitCount {
+            largestHeldSwipeModifiers = modifiers
+        }
+        let allReleased = modifiers == 0
+        guard allReleased, largestHeldSwipeModifiers != 0 else { return }
+        let recordedModifiers = largestHeldSwipeModifiers
+        stopRecording()
+        applyToLatestConfig { $0.withTouchpadModifiers(recordedModifiers) }
+    }
+
+    func recordSwipeModifierKey(keyCode: Int, modifiers: Int) {
+        guard isRecordingSwipeModifiers else { return }
+        let isPlainKey = modifiers == 0
+        if isPlainKey && keyCode == kVK_Escape {
+            stopRecording()
+            return
+        }
+        if isPlainKey && keyCode == kVK_Delete {
+            stopRecording()
+            applyToLatestConfig { $0.withTouchpadModifiers(Config.defaultTouchpadModifiers) }
+            return
+        }
+        recordingProblem = "Modifiers only"
     }
 
     func record(keyCode: Int, modifiers: Int) {
@@ -129,6 +176,10 @@ final class SettingsModel: ObservableObject {
 
     func setTouchpadSwipes(_ isOn: Bool) {
         applyToLatestConfig { $0.withTouchpadSwipes(isOn) }
+    }
+
+    func setTouchpadFingers(_ fingerCount: Int) {
+        applyToLatestConfig { $0.withTouchpadFingers(fingerCount) }
     }
 
     private func applyToLatestConfig(_ edit: (Config) -> Config) {
@@ -188,7 +239,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     init(model: SettingsModel) {
         self.model = model
         super.init()
-        eventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown]) { [weak self] event in
+        eventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged, .leftMouseDown]) { [weak self] event in
             self?.intercept(event)
         }
     }
@@ -222,12 +273,22 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     }
 
     private func intercept(_ event: NSEvent) -> NSEvent? {
-        guard model.recordingSlot != nil else { return dismissInfoTip(with: event) }
-        guard event.type == .keyDown else {
+        guard model.isRecording else { return dismissInfoTip(with: event) }
+        let keyCode = Int(event.keyCode)
+        let modifiers = event.modifierFlags.carbonModifiers
+        switch (event.type, model.isRecordingSwipeModifiers) {
+        case (.leftMouseDown, _):
             model.stopRecording()
             return event
+        case (.flagsChanged, false):
+            return event
+        case (.flagsChanged, true):
+            model.recordSwipeModifiers(held: modifiers)
+        case (_, true):
+            model.recordSwipeModifierKey(keyCode: keyCode, modifiers: modifiers)
+        default:
+            model.record(keyCode: keyCode, modifiers: modifiers)
         }
-        model.record(keyCode: Int(event.keyCode), modifiers: event.modifierFlags.carbonModifiers)
         return nil
     }
 
@@ -513,11 +574,12 @@ struct ComboField: View {
     let text: String
     let isRecording: Bool
     let isUnbound: Bool
+    var recordingPrompt = "Type shortcut…"
     let startRecording: () -> Void
 
     var body: some View {
         Button(action: startRecording) {
-            Text(isRecording ? "Type shortcut…" : text)
+            Text(isRecording ? recordingPrompt : text)
                 .foregroundStyle(isRecording ? Color.accentColor : isUnbound ? .secondary : .primary)
                 .frame(width: 130)
                 .padding(.vertical, 4)

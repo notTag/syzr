@@ -47,24 +47,32 @@ struct InfoIcon: View {
     }
 }
 
-private struct InfoBubble: View {
-    let text: String
+private struct BubbleSurface: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
 
     private var fill: Color {
         Color(nsColor: colorScheme == .dark ? .windowBackgroundColor : .controlBackgroundColor)
     }
 
-    var body: some View {
+    func body(content: Content) -> some View {
         let outline = RoundedRectangle(cornerRadius: 6)
+        content
+            .background(outline.fill(fill).shadow(color: .black.opacity(0.2), radius: 6, y: 3))
+            .overlay(outline.stroke(Color(nsColor: .separatorColor)))
+    }
+}
+
+private struct InfoBubble: View {
+    let text: String
+
+    var body: some View {
         Text(text)
             .font(.callout)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
             .frame(width: 280, alignment: .leading)
-            .background(outline.fill(fill).shadow(color: .black.opacity(0.2), radius: 6, y: 3))
-            .overlay(outline.stroke(Color(nsColor: .separatorColor)))
+            .bubbleSurface()
     }
 }
 
@@ -114,6 +122,10 @@ private struct InfoTipPresenter: ViewModifier {
 }
 
 extension View {
+    func bubbleSurface() -> some View {
+        modifier(BubbleSurface())
+    }
+
     func presentsInfoTips(from model: SettingsModel) -> some View {
         modifier(InfoTipPresenter(model: model))
     }

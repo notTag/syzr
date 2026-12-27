@@ -1,6 +1,9 @@
 import AppKit
 import ApplicationServices
 import SyzrCore
+import os
+
+private let log = Logger(subsystem: "com.syzr.app", category: "menu")
 
 struct ConfigProblem {
     let title: String
@@ -13,9 +16,11 @@ final class StatusMenu: NSObject, NSMenuDelegate, NSMenuItemValidation {
     private static let liveSupportPage = URL(string: "https://buy.stripe.com/00w7sL4pReJD4O207mgjC00")!
     private static let bundledSupportLink = Bundle.main.object(forInfoDictionaryKey: "SyzrSupportURL") as? String
     private static let supportPage = bundledSupportLink.flatMap { URL(string: $0) } ?? liveSupportPage
+    private static let shareMessage = "I have been using syzr for my mac window management and it's awesome. Try it out: syzr.site"
 
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
+    private let copiedNotice = CopiedNotice()
     private let updater: AppUpdater?
     private let openSettings: () -> Void
 
@@ -79,6 +84,7 @@ final class StatusMenu: NSObject, NSMenuDelegate, NSMenuItemValidation {
         menuItem("Settings…", #selector(showSettings)).keyEquivalent = ","
         menu.addItem(.separator())
         menuItem("Support SYZR…", #selector(openSupportPage)).toolTip = "SYZR is free. Pay what you want to support it."
+        menuItem("Share SYZR", #selector(copyShareMessage)).toolTip = "Copy a note about SYZR to share with a friend"
         menu.addItem(NSMenuItem(title: "Quit SYZR", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
 
@@ -100,6 +106,18 @@ final class StatusMenu: NSObject, NSMenuDelegate, NSMenuItemValidation {
 
     @objc private func openSupportPage() {
         NSWorkspace.shared.open(Self.supportPage)
+    }
+
+    @objc private func copyShareMessage() {
+        let clipboard = NSPasteboard.general
+        clipboard.clearContents()
+        guard clipboard.setString(Self.shareMessage, forType: .string) else {
+            log.error("Couldn't copy the share message to the clipboard")
+            return
+        }
+        if let statusButton = item.button {
+            copiedNotice.show(below: statusButton)
+        }
     }
 
     @objc private func checkForUpdates() {

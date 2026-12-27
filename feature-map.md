@@ -8,6 +8,7 @@
 - Check for Updates… opens Sparkle's standard update window; disabled while a check runs and outside an app bundle — #31 — `Sources/Syzr/AppUpdater.swift`, `Sources/Syzr/StatusMenu.swift`
 - Settings… (⌘,) — `Sources/Syzr/StatusMenu.swift`
 - Support SYZR… opens the live Stripe pay-what-you-want page ($10 suggested, $3 minimum, USD, one-time) in the browser; optional, unlocks nothing — #19, live link #20 — `Sources/Syzr/StatusMenu.swift`
+- Share SYZR copies a fixed recommendation to the clipboard, then shows "Copied to clipboard!" under the menu bar item for 2 seconds; no tracking, no network — #34 — `Sources/Syzr/StatusMenu.swift`, `Sources/Syzr/CopiedNotice.swift`
 - Quit SYZR — `Sources/Syzr/StatusMenu.swift`
 
 ## Global hotkeys — #1, rebindable #3

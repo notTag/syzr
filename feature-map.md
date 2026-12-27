@@ -46,11 +46,12 @@
 - `.env` `SYZR_SUPPORT_URL` points local bundles at the Stripe sandbox; releases ignore it — #19 — `scripts/bundle.sh`
 - Notarized, stapled universal release zip; refuses a placeholder or test support link; ships the live link — #20 — `scripts/release.sh`
 - Notary setup + release steps — `docs/RELEASING.md`
+- `scripts/test-update-feed.sh` checks the empty-feed and release-guard rules — #36
 - `mise run release:major|minor|patch`: bump from the latest `v*` tag (1.0.0 when none), notarize, publish the GitHub release + tag — `scripts/release-bump.sh`, `mise.toml`
 - Support link above the generated release notes — #19 — `scripts/release.sh`, `docs/RELEASING.md`
 - Cloudflare download mirror: every GitHub release zip on the `syzr` Worker, `/latest` redirect — `scripts/publish-cf.sh`, `wrangler.jsonc`
-- Signed Sparkle update feed `appcast.xml` next to the zips; publish stops if the newest item is unsigned — #31 — `scripts/generate-feed.sh`, feed URL + public key in `scripts/update-feed.sh`
-- Release stops unless its build number is newer than the live feed's — #31 — `scripts/require-newer-build.sh`
+- Signed Sparkle update feed `appcast.xml` next to the zips; publish stops if the newest item is unsigned; empty feed until a release includes Sparkle — #31, #36 — `scripts/generate-feed.sh`, feed URL + public key in `scripts/update-feed.sh`
+- Release stops unless its build number is newer than the live feed's; passes on a 404 or empty feed — #31, #36 — `scripts/require-newer-build.sh`
 
 ## Restore original frame — #10
 - ⌃⌥⌘↩ (`restore`, `enter` = `return` alias) puts the focused window back to its frame from before SYZR first touched it — `Sources/Syzr/FocusedWindow.swift`, `Sources/Syzr/main.swift`

@@ -88,8 +88,8 @@ scripts/release.sh 1.1.0
 ```
 
 Before building, `scripts/require-newer-build.sh` compares the commit count with the newest build in the live update
-feed and stops the release unless it is higher, because installed apps ignore an equal or lower build. A 404 passes
-(nothing published yet); any other failure to read the feed stops the release.
+feed and stops the release unless it is higher, because installed apps ignore an equal or lower build. A 404 or a valid
+feed with no items passes (nothing published yet); any other failure to read the feed stops the release.
 
 On a clean tree at a pushed commit, with a version not yet tagged on origin, `release.sh` bundles a universal app with `SYZR_VERSION`,
 refuses builds without a Developer ID signature, notarizes (`notarytool submit --wait`), staples, checks the app with `spctl`
@@ -125,8 +125,9 @@ mise run publish
 each deploy replaces all assets, so a version deleted on GitHub disappears from Cloudflare too.
 
 `scripts/generate-feed.sh` writes `appcast.xml` next to the zips and stops the publish, leaving the live feed alone,
-unless its newest item is the latest release and is signed. Until the first release that includes Sparkle is on
-GitHub, publishing stops there: v1.1.0 has no public key, so it can't be signed.
+unless its newest item is the latest release and is signed. While no release has `SUPublicEDKey` in its Info.plist
+(v1.1.0 predates Sparkle), it writes a valid feed with no items instead, so Check for Updates… says SYZR is up to date.
+Once any release has the key, an unsigned newest release stops the publish.
 
 Downloads: `https://download.syzr.site/SYZR-<version>.zip` and `https://download.syzr.site/latest`
 (Workers Custom Domain set in `wrangler.jsonc`; the marketing site links `/latest`).

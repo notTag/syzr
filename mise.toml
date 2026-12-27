@@ -9,8 +9,8 @@ description = "Run SyzrCoreTests via scripts/test.sh; extra args pass through (m
 run = "scripts/test.sh"
 
 [tasks.bundle]
-description = "Release build → build/SYZR.app, Developer ID signed when available, else ad-hoc (scripts/bundle.sh)"
-run = "scripts/bundle.sh"
+description = "Release build → build/SYZR.app, packaged as build/SYZR.dmg, Developer ID signed when available (scripts/bundle.sh, scripts/dmg.sh)"
+run = "scripts/bundle.sh && scripts/dmg.sh"
 
 [tasks.publish]
 description = "Mirror every GitHub release zip to the syzr Cloudflare Worker (scripts/publish-cf.sh)"

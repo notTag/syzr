@@ -274,20 +274,20 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
     private func intercept(_ event: NSEvent) -> NSEvent? {
         guard model.isRecording else { return dismissInfoTip(with: event) }
-        let keyCode = Int(event.keyCode)
-        let modifiers = event.modifierFlags.carbonModifiers
-        switch (event.type, model.isRecordingSwipeModifiers) {
-        case (.leftMouseDown, _):
+        if event.type == .leftMouseDown {
             model.stopRecording()
             return event
+        }
+        let modifiers = event.modifierFlags.carbonModifiers
+        switch (event.type, model.isRecordingSwipeModifiers) {
         case (.flagsChanged, false):
             return event
         case (.flagsChanged, true):
             model.recordSwipeModifiers(held: modifiers)
         case (_, true):
-            model.recordSwipeModifierKey(keyCode: keyCode, modifiers: modifiers)
+            model.recordSwipeModifierKey(keyCode: Int(event.keyCode), modifiers: modifiers)
         default:
-            model.record(keyCode: keyCode, modifiers: modifiers)
+            model.record(keyCode: Int(event.keyCode), modifiers: modifiers)
         }
         return nil
     }

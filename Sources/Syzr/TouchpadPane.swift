@@ -139,14 +139,24 @@ private struct SpacesSwipeNote: View {
     let fingerCount: Int
 
     private var advice: String {
-        let otherFingerWord = TouchpadGesture.fingerWord(fingerCount == 3 ? 4 : 3)
-        let conflictAdvice = """
-        macOS may also use \(TouchpadGesture.fingerWord(fingerCount))-finger swipes. To stop both from happening, \
-        set “Swipe between spaces” (“Swipe between full-screen applications” on older versions), \
-        “Mission Control” and “App Exposé” to \(otherFingerWord) fingers or Off in System Settings > Trackpad > More Gestures.
+        fingerCount == 3 ? threeFingerAdvice : fourFingerAdvice
+    }
+
+    private var threeFingerAdvice: String {
         """
-        let threeFingerDragAdvice = " Swipes are ignored while three-finger drag is on."
-        return fingerCount == 3 ? conflictAdvice + threeFingerDragAdvice : conflictAdvice
+        macOS may also use three-finger swipes. To stop both from happening, \
+        set “Swipe between spaces” (“Swipe between full-screen applications” on older versions), \
+        “Mission Control” and “App Exposé” to four fingers or Off in System Settings > Trackpad > More Gestures. \
+        Swipes are ignored while three-finger drag is on.
+        """
+    }
+
+    private var fourFingerAdvice: String {
+        """
+        Four-finger swipes only work when the macOS four-finger swipes are Off. \
+        In System Settings > Trackpad > More Gestures, set “Swipe between spaces” \
+        (“Swipe between full-screen applications” on older versions), “Mission Control” and “App Exposé” to Off.
+        """
     }
 
     var body: some View {

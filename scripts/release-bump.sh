@@ -39,7 +39,7 @@ support_link="$(sed -n 's/^support_link="\(.*\)"$/\1/p' scripts/release.sh)"
 [ -n "$support_link" ] || fail "could not read support_link from scripts/release.sh"
 support_notes="SYZR is free. If it helps you, you can pay what you want to support it: [Support SYZR]($support_link)"
 
-gh release create "v$next_version" "build/SYZR-$next_version.zip" \
+gh release create "v$next_version" "build/SYZR-$next_version.zip" "build/SYZR-$next_version.dmg" \
   --target "$commit" \
   --title "SYZR $next_version" \
   --notes "$support_notes" \

@@ -17,6 +17,7 @@ version="$1"
 echo "$version" | grep -Eqx '[0-9]+(\.[0-9]+){0,2}' || fail "version must look like 1.1.0, got '$version'"
 
 cd "$(dirname "$0")/.."
+. scripts/notarize.sh
 commit="$(git rev-parse HEAD)"
 support_link="https://buy.stripe.com/00w7sL4pReJD4O207mgjC00"
 if ! $dry_run; then
@@ -36,7 +37,7 @@ SYZR_SUPPORT_URL="$support_link" SYZR_VERSION="$version" SYZR_ARCHS="arm64 x86_6
 app="build/SYZR.app"
 upload_zip="build/SYZR-$version-notarize.zip"
 release_zip="build/SYZR-$version.zip"
-profile="${SYZR_NOTARY_PROFILE:-syzr-notary}"
+release_dmg="build/SYZR-$version.dmg"
 
 codesign -dvv "$app" 2>&1 | grep -q '^Authority=Developer ID Application' \
   || fail "$app is not signed with a Developer ID Application identity"
@@ -48,19 +49,10 @@ if $dry_run; then
 fi
 
 rm -f "$upload_zip" "$release_zip"
+trap 'rm -f "$upload_zip"' EXIT
 ditto -c -k --keepParent "$app" "$upload_zip"
 
-submission="$(xcrun notarytool submit "$upload_zip" --keychain-profile "$profile" --wait 2>&1)" || true
-echo "$submission"
-rm -f "$upload_zip"
-
-if ! echo "$submission" | grep -q 'status: Accepted'; then
-  submission_id="$(echo "$submission" | awk '/^ *id:/ { print $2; exit }')"
-  [ -n "$submission_id" ] \
-    || fail "notarytool submit failed (is the '$profile' keychain profile stored? see docs/RELEASING.md)"
-  xcrun notarytool log "$submission_id" --keychain-profile "$profile" || true
-  fail "notarization was not accepted"
-fi
+notarize "$upload_zip"
 
 xcrun stapler staple "$app"
 xcrun stapler validate "$app"
@@ -70,10 +62,11 @@ spctl --assess --type execute -vv "$app" 2>&1 | tee /dev/stderr \
   || fail "Gatekeeper does not accept $app as Notarized Developer ID"
 
 ditto -c -k --keepParent "$app" "$release_zip"
+scripts/release-dmg.sh "$version"
 
 support_notes="SYZR is free. If it helps you, you can pay what you want to support it: [Support SYZR]($support_link)"
 
 echo
-echo "Release artifact: $release_zip"
+echo "Release artifacts: $release_zip $release_dmg"
 echo "Publish with:"
-echo "  gh release create v$version $release_zip --target $commit --title \"SYZR $version\" --notes \"$support_notes\" --generate-notes"
+echo "  gh release create v$version $release_zip $release_dmg --target $commit --title \"SYZR $version\" --notes \"$support_notes\" --generate-notes"

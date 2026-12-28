@@ -32,6 +32,7 @@ done
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
 cp -R "$resource_bundle" "$app/Contents/Resources/"
+cp icon/AppIcon.icns "$app/Contents/Resources/"
 lipo -create "$@" -output "$app/Contents/MacOS/Syzr"
 
 sparkle="$app/Contents/Frameworks/Sparkle.framework"
@@ -49,6 +50,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 	<key>CFBundleIdentifier</key><string>com.syzr.app</string>
 	<key>CFBundleName</key><string>SYZR</string>
 	<key>CFBundleExecutable</key><string>Syzr</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>$version</string>
 	<key>CFBundleVersion</key><string>$build_number</string>

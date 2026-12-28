@@ -20,10 +20,12 @@ ln -s /Applications "$staging_directory/Applications"
 hdiutil create -volname SYZR -srcfolder "$staging_directory" -format UDZO -ov "$disk_image"
 
 app_signature="$(codesign -dvv "$app" 2>&1 || true)"
-developer_id="$(echo "$app_signature" | sed -n 's/^Authority=\(Developer ID Application.*\)/\1/p')"
 
-if [ -n "$developer_id" ]; then
-  codesign --force --timestamp --sign "$developer_id" "$disk_image"
+if echo "$app_signature" | grep -q '^Authority=Developer ID Application'; then
+  app_certificates="$staging_directory/certificate"
+  codesign -d --extract-certificates="$app_certificates" "$app"
+  signing_certificate_hash="$(shasum "${app_certificates}0" | cut -d ' ' -f 1)"
+  codesign --force --timestamp --sign "$signing_certificate_hash" "$disk_image"
 else
   echo "warning: $app has no Developer ID signature; leaving $disk_image unsigned" >&2
 fi

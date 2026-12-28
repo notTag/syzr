@@ -31,11 +31,20 @@ On "Four Fingers" the three-finger keys are `0`, so three-finger swipes in SYZR 
 - The key is dropped the next time Settings saves
 - Without this, the config parser would reject the file as having an unknown key, and SYZR would fall back to defaults
 
+### Swipe up and down on Ghostty
+
+- Found in the re-test: Fullscreen and Center did not resize Ghostty windows
+- Cause: Ghostty had the `AXEnhancedUserInterface` accessibility flag on, so macOS animated the change. The move that
+  follows the resize cancelled it, and SYZR read the old width and re-centered for it
+- SYZR turns the flag off while it moves or resizes a window, then restores it
+- Keyboard shortcuts use the same code, so they get the same fix
+
 ## 4. Acceptance criteria
 
 - No four-finger option in Settings, and four-finger swipes do nothing in SYZR
 - A config with `"touchpadFingers": 3` or `4` loads with no error banner
 - Three-finger swipes still work in all four directions, plus Extend left and right
+- Swipe up and down resize a Ghostty window on the first swipe
 - Checked on a real trackpad
 
 ## 5. Out of scope

@@ -33,24 +33,50 @@ struct FocusedWindow {
 
     @discardableResult
     func setAccessibilityFrame(_ frame: CGRect) -> Bool {
-        setAccessibilityOrigin(frame.origin)
-        var size = frame.size
-        let dimensions = AXValueCreate(.cgSize, &size)!
-        AXUIElementSetAttributeValue(element, kAXSizeAttribute as CFString, dimensions)
-        return setAccessibilityOrigin(frame.origin)
+        withoutWindowAnimation {
+            writeOrigin(frame.origin)
+            writeSize(frame.size)
+            return writeOrigin(frame.origin)
+        }
     }
 
     @discardableResult
     func setAccessibilityOrigin(_ origin: CGPoint) -> Bool {
+        withoutWindowAnimation { writeOrigin(origin) }
+    }
+
+    @discardableResult
+    private func writeOrigin(_ origin: CGPoint) -> Bool {
         var origin = origin
         let position = AXValueCreate(.cgPoint, &origin)!
         let status = AXUIElementSetAttributeValue(element, kAXPositionAttribute as CFString, position)
         return status == .success
     }
 
-    var isGone: Bool {
+    private func writeSize(_ size: CGSize) {
+        var size = size
+        let dimensions = AXValueCreate(.cgSize, &size)!
+        AXUIElementSetAttributeValue(element, kAXSizeAttribute as CFString, dimensions)
+    }
+
+    private func withoutWindowAnimation<Result>(_ change: () -> Result) -> Result {
+        let animatesWindowChanges = "AXEnhancedUserInterface" as CFString
+        let app = AXUIElementCreateApplication(processIdentifier)
+        var currentValue: CFTypeRef?
+        AXUIElementCopyAttributeValue(app, animatesWindowChanges, &currentValue)
+        guard currentValue as? Bool == true else { return change() }
+        AXUIElementSetAttributeValue(app, animatesWindowChanges, kCFBooleanFalse)
+        defer { AXUIElementSetAttributeValue(app, animatesWindowChanges, kCFBooleanTrue) }
+        return change()
+    }
+
+    private var processIdentifier: pid_t {
         var processIdentifier: pid_t = 0
         AXUIElementGetPid(element, &processIdentifier)
+        return processIdentifier
+    }
+
+    var isGone: Bool {
         guard NSRunningApplication(processIdentifier: processIdentifier) != nil else { return true }
         var role: CFTypeRef?
         let status = AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &role)

@@ -20,6 +20,7 @@
 - Horizontal actions slide the window back on screen when the app picks its own width (char-cell terminals, min widths); shift only, Extend Up/Down + Full Height untouched — #29 — `WindowAction.isHorizontal`, `WindowPlacement.slideInside` in `Sources/Syzr/FocusedWindow.swift`
 - Held move / grow / shrink / extend hotkeys repeat every `repeatInterval` seconds (UserDefaults, default 0.2, 0.05–2.0, step 0.05); other actions fire once per press — #27 — `Sources/Syzr/HotKeys.swift`, `Sources/SyzrCore/KeyRepeat.swift`
 - Focused window read/write via Accessibility — `Sources/Syzr/FocusedWindow.swift`
+- Apps with `AXEnhancedUserInterface` on (seen on Ghostty) animate and drop resizes; SYZR turns it off for the move, then back on — #40 — `FocusedWindow.withoutWindowAnimation`
 - Screen resolution + AX/AppKit coordinate flip — `Sources/SyzrCore/Displays.swift`
 
 ## Trackpad swipes — #32

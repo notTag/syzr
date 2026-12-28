@@ -238,6 +238,8 @@ No literal colors: the dark tile in the About pane is part of the app icon image
 - "SYZR": `.title`, bold.
 - Version: `.secondary`, selectable; "Version X (build)" from the bundle, else "Development build".
 - Blurb: centered text, width 240, 8pt extra top padding.
+- Links: `HStack(spacing: 6)`, 4pt extra top padding: "Report an Issue", a `.secondary` "·" hidden from
+  accessibility, then the support email. Both are plain `Link`s in the default font and link color.
 
 ## 8. Adding a pane — checklist
 

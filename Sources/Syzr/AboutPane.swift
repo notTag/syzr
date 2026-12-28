@@ -13,14 +13,36 @@ struct AboutPane: View {
                 .multilineTextAlignment(.center)
                 .frame(width: 240)
                 .padding(.top, 8)
-            Link(Self.supportEmail, destination: Self.supportMailURL)
-                .padding(.top, 4)
+            HStack(spacing: 6) {
+                Link("Report an Issue", destination: Self.reportIssueURL)
+                Text("·").foregroundStyle(.secondary).accessibilityHidden(true)
+                Link(Self.supportEmail, destination: Self.supportMailURL)
+            }
+            .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private static let supportEmail = "support@eastendsystems.com"
     private static let supportMailURL = URL(string: "mailto:\(supportEmail)")!
+
+    private static var reportIssueURL: URL {
+        var newIssuePage = URLComponents(string: "https://github.com/notTag/syzr/issues/new")!
+        newIssuePage.queryItems = [URLQueryItem(name: "body", value: issueBody)]
+        return newIssuePage.url!
+    }
+
+    private static var issueBody: String {
+        """
+        SYZR: \(versionText)
+        macOS: \(ProcessInfo.processInfo.operatingSystemVersionString)
+
+        What happened:
+
+        Steps to reproduce:
+
+        """
+    }
 
     private static var versionText: String {
         let info = Bundle.main.infoDictionary

@@ -117,6 +117,14 @@ func horizontal(
         #expect(horizontal(.moveRight, x: 800, width: 200) == [800, 200])
     }
 
+    @Test func repeatedMovesNeverPassTheRightEdge() {
+        var frame = window(x: 300, width: 520)
+        for _ in 1...10 {
+            frame = Layout.frame(after: .moveRight, window: frame, screen: screen, stepPercent: 2, centerWidthPercent: 52)
+            #expect(frame.maxX == screen.maxX)
+        }
+    }
+
     @Test func fullWidthShrinksFromLeft() {
         #expect(horizontal(.moveRight, x: 0, width: 1000) == [100, 900])
     }

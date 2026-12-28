@@ -12,6 +12,10 @@ run = "scripts/test.sh"
 description = "Release build → build/SYZR.app, packaged as build/SYZR.dmg, Developer ID signed when available (scripts/bundle.sh, scripts/dmg.sh)"
 run = "scripts/bundle.sh && scripts/dmg.sh"
 
+[tasks.icons]
+description = "Rebuild icon/AppIcon.icns from icon/*.svg (scripts/icons.sh)"
+run = "scripts/icons.sh"
+
 [tasks.publish]
 description = "Mirror every GitHub release zip and DMG to the syzr Cloudflare Worker (scripts/publish-cf.sh)"
 run = "scripts/publish-cf.sh"

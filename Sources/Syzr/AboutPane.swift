@@ -3,16 +3,9 @@ import SwiftUI
 struct AboutPane: View {
     var body: some View {
         VStack(spacing: 8) {
-            Image(systemName: "macwindow")
-                .font(.system(size: 34))
-                .overlay {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right")
-                        .font(.system(size: 11, weight: .bold))
-                        .offset(y: 3)
-                }
-                .foregroundStyle(.white)
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
                 .frame(width: 64, height: 64)
-                .background(RoundedRectangle(cornerRadius: 14).fill(.blue))
                 .accessibilityHidden(true)
             Text("SYZR").font(.title).bold()
             Text(Self.versionText).foregroundStyle(.secondary).textSelection(.enabled)

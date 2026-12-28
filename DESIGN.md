@@ -225,14 +225,16 @@ needs no theme code: use the colors below and check both appearances.
 | Field surface, dark-mode bubble | `windowBackgroundColor` |
 | Strokes | `separatorColor` |
 
-The only literal color is the About glyph tile (`.blue` with `.white` symbol).
+No literal colors: the dark tile in the About pane is part of the app icon image.
 
 ## 7. About pane (`AboutPane.swift`)
 
 - Centered `VStack(spacing: 8)` filling the pane; no padding, no card.
-- Glyph: `macwindow` at 34pt with a bold 11pt `arrow.up.left.and.arrow.down.right` overlay
-  (offset y 3), white, in a 64 × 64 `RoundedRectangle(cornerRadius: 14)` filled `.blue`.
-  Hidden from accessibility.
+- App icon: `NSApp.applicationIconImage` in a 64 × 64 frame. The visible tile is about 52pt because the
+  icon includes its transparent margin. No background, corner radius or shadow. Hidden from
+  accessibility. Unbundled debug builds show the generic macOS icon.
+- Icon sources: `icon/*.svg`, redrawn by hand at 16 and 32 px. After editing one, run `mise run icons`
+  to rebuild `icon/AppIcon.icns`, which `scripts/bundle.sh` copies into the app.
 - "SYZR": `.title`, bold.
 - Version: `.secondary`, selectable; "Version X (build)" from the bundle, else "Development build".
 - Blurb: centered text, width 240, 8pt extra top padding.

@@ -178,10 +178,6 @@ final class SettingsModel: ObservableObject {
         applyToLatestConfig { $0.withTouchpadSwipes(isOn) }
     }
 
-    func setTouchpadFingers(_ fingerCount: Int) {
-        applyToLatestConfig { $0.withTouchpadFingers(fingerCount) }
-    }
-
     private func applyToLatestConfig(_ edit: (Config) -> Config) {
         reload()
         guard !isReadOnly else { return }

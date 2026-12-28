@@ -1,78 +1,49 @@
-# PRD: Say four-finger swipes only work with the macOS four-finger swipes off (Ticket #40)
+# PRD: Remove four-finger swipes (Ticket #40)
 
-Branch: `t40-say-four-finger` · Worktree: `/Users/nicktag/Code/Projects/syzr/.worktrees/t40`
-Status after PRD: → Development
+Branch: `t40-say-four-finger`
 
-PRD needed: yes, but a short one. The change is copy-only; this pins down the exact strings.
-Design needed: no. It changes the text of an existing caption (`SpacesSwipeNote`). Layout, font, icon and placement stay the same.
+> **Changed 2026-12-27 (user decision, after a check on a real trackpad): four-finger support is removed.**
+> The ticket started as a copy change to the Touchpad note. That copy is gone along with the feature.
 
 ## 1. What we're building
 
-A fix to the info note under Settings > Touchpad. When four fingers is picked, the note
-must say that SYZR's four-finger swipes only work when the macOS four-finger gestures are **Off**.
-It must not suggest moving the macOS gestures to three fingers as a fix.
+SYZR swipes always use three fingers. The finger count picker, the setting and the four-finger note are removed.
 
-## 2. Who it's for
+## 2. Problem
 
-People who turn on touchpad swipes in SYZR, pick four fingers, and follow the note to set up macOS.
+With macOS gestures on "Three Fingers" and SYZR on four, a four-finger swipe changes the Space. The window only
+moves when the swipe is slow and the Space animation is still running.
 
-## 3. Problem
+macOS causes this. On "Three Fingers" it also turns on its four-finger swipes: both
+`TrackpadThreeFingerHorizSwipeGesture` and `TrackpadFourFingerHorizSwipeGesture` are `2`, and the vertical keys match.
+On "Four Fingers" the three-finger keys are `0`, so three-finger swipes in SYZR have a macOS setting that leaves them free.
 
-Today, with four fingers picked, the note says to set the macOS gestures "to three fingers or Off".
-Setting them to three fingers does not make SYZR's four-finger swipes work. People follow the advice,
-swipes still fail, and they decide the feature is broken.
+## 3. How it should work
 
-## 4. How it should work
+- Settings > Touchpad bindings has no "Swipe with" picker; the bottom toggle reads "Three-finger swipes"
+- The note always shows the three-finger text, unchanged
+- A fourth finger cancels the swipe until all fingers lift
 
-`SpacesSwipeNote.advice` (`Sources/Syzr/TouchpadPane.swift`) returns different text per finger count.
+### Saved settings
 
-Three fingers picked (same as today):
+- `touchpadFingers` in an existing `config.json` is accepted and ignored, whatever its value
+- Someone who had picked four fingers gets three-finger swipes, on or off as before, with the same Extend modifiers
+- The key is dropped the next time Settings saves
+- Without this, the config parser would reject the file as having an unknown key, and SYZR would fall back to defaults
 
-> macOS may also use three-finger swipes. To stop both from happening, set “Swipe between spaces”
-> (“Swipe between full-screen applications” on older versions), “Mission Control” and “App Exposé”
-> to four fingers or Off in System Settings > Trackpad > More Gestures. Swipes are ignored while
-> three-finger drag is on.
+## 4. Acceptance criteria
 
-Four fingers picked (new):
+- No four-finger option in Settings, and four-finger swipes do nothing in SYZR
+- A config with `"touchpadFingers": 3` or `4` loads with no error banner
+- Three-finger swipes still work in all four directions, plus Extend left and right
+- Checked on a real trackpad
 
-> Four-finger swipes only work when the macOS four-finger swipes are Off. In System Settings >
-> Trackpad > More Gestures, set “Swipe between spaces” (“Swipe between full-screen applications”
-> on older versions), “Mission Control” and “App Exposé” to Off.
+## 5. Out of scope
 
-## 5. Implementation notes
-
-- Only `SpacesSwipeNote.advice` changes. Its single caller is `TouchpadPane.swift:64`. No tests reference the copy
-- Split on `fingerCount`: the 3-finger branch keeps the current string plus the three-finger-drag sentence; the 4-finger branch uses the new string
-- With the 3-finger string written out, `otherFingerWord` and the `fingerWord(fingerCount)` interpolation are no longer needed; drop them
-- No changes to logic, settings keys, swipe detection or layout
-
-## 6. Acceptance criteria
-
-- Four fingers picked: the note says four-finger swipes only work with the macOS swipes Off, and names “Swipe between spaces” (with the older name), “Mission Control” and “App Exposé”
-- Four fingers picked: the note does not mention "three fingers"
-- Three fingers picked: the note still offers four fingers or Off, plus the three-finger-drag sentence
-- Checked on a real trackpad with both finger counts
-
-## 7. Test plan
-
-- `swift build`, run SYZR, open Settings > Touchpad
-- Pick 3 fingers: note matches the three-finger text above
-- Pick 4 fingers: note matches the four-finger text above; no "three fingers"
-- Real trackpad, four fingers in SYZR:
-	- macOS gestures set to Off → SYZR four-finger swipes fire
-	- macOS gestures set to three fingers → confirm SYZR four-finger swipes are unreliable (this is the claim the new copy makes; if they actually work, flag it on the PR instead of shipping the copy)
-- Long text still wraps in the card at the pane's minimum width
-
-## 8. Out of scope
-
+- Blocking the macOS gestures (event tap on private gesture events)
 - Reading the macOS gesture settings and warning automatically
-- Any change to swipe handling (#32)
 
-## 9. Related
+## 6. Related
 
-- #32 four-finger touchpad swipes
-- #33 touchpad bindings customization (`docs/PRD-ticket-33.md`, introduced the 3/4-finger copy)
-
-## 10. Open questions
-
-None.
+- #32 touchpad swipes
+- #33 touchpad bindings customization, which added the finger count

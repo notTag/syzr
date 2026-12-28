@@ -15,7 +15,7 @@ public struct TouchingFinger: Equatable, Sendable {
 }
 
 public struct SwipeRecognizer: Sendable {
-    public let fingerCount: Int
+    public static let fingerCount = 3
     public static let minimumHorizontalTravel = 0.10
     public static let minimumVerticalTravel = 0.15
     public static let axisDominance = 2.0
@@ -28,9 +28,7 @@ public struct SwipeRecognizer: Sendable {
 
     private var phase = Phase.idle
 
-    public init(fingerCount: Int = 3) {
-        self.fingerCount = fingerCount
-    }
+    public init() {}
 
     public mutating func process(_ fingers: [TouchingFinger]) -> SwipeDirection? {
         if fingers.isEmpty {
@@ -38,11 +36,11 @@ public struct SwipeRecognizer: Sendable {
             return nil
         }
         if case .waitingForLift = phase { return nil }
-        if fingers.count > fingerCount {
+        if fingers.count > Self.fingerCount {
             phase = .waitingForLift
             return nil
         }
-        guard fingers.count == fingerCount else {
+        guard fingers.count == Self.fingerCount else {
             phase = .idle
             return nil
         }

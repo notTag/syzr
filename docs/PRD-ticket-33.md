@@ -1,5 +1,8 @@
 # PRD — Touchpad bindings customization (Ticket #33)
 
+> **Changed 2026-12-27 (user decision, #40): four-finger swipes are removed.** The finger count picker and
+> `touchpadFingers` below no longer exist; swipes always use three fingers. See `docs/PRD-ticket-40.md`.
+
 Branch: `t33-touchpad-bindings-customization` · Worktree: `/Users/nicktag/Code/Projects/syzr/.worktrees/t33`
 Status after PRD: → Design (new visible UI in the Touchpad bindings pane, see §8)
 

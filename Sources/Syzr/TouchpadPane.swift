@@ -11,14 +11,8 @@ struct TouchpadPane: View {
         model.swipesAreAvailable && model.config.touchpadSwipes
     }
 
-    private var fingerCount: Int { model.config.touchpadFingers }
-
     private var gestures: [TouchpadGesture] {
         TouchpadGesture.all(extendModifiers: model.config.touchpadModifiers)
-    }
-
-    private var swipesToggleLabel: String {
-        TouchpadGesture.fingerWord(fingerCount).capitalized + "-finger swipes"
     }
 
     private var editingIsDisabled: Bool {
@@ -44,8 +38,6 @@ struct TouchpadPane: View {
                         Text(saveError).foregroundStyle(.red)
                     }
                 }
-                FingerCountPicker(model: model)
-                    .disabled(editingIsDisabled)
                 VStack(spacing: 0) {
                     ForEach(gestures, id: \.self) { gesture in
                         if gesture != gestures.first {
@@ -61,13 +53,13 @@ struct TouchpadPane: View {
                     RecordingHint(problem: model.recordingProblem)
                 }
                 ModifierLegend()
-                SpacesSwipeNote(fingerCount: fingerCount)
+                SpacesSwipeNote()
             }
             .padding(20)
             Spacer(minLength: 0)
             Divider()
             HStack {
-                Toggle(swipesToggleLabel, isOn: SwiftUI.Binding(get: { swipesAreOn }, set: model.setTouchpadSwipes))
+                Toggle("Three-finger swipes", isOn: SwiftUI.Binding(get: { swipesAreOn }, set: model.setTouchpadSwipes))
                     .toggleStyle(.switch)
                     .disabled(editingIsDisabled)
                 Spacer()
@@ -79,26 +71,11 @@ struct TouchpadPane: View {
     }
 }
 
-private struct FingerCountPicker: View {
-    @ObservedObject var model: SettingsModel
-
-    var body: some View {
-        Picker("Swipe with", selection: SwiftUI.Binding(get: { model.config.touchpadFingers }, set: model.setTouchpadFingers)) {
-            ForEach(Config.touchpadFingerCounts, id: \.self) { fingerCount in
-                Text(TouchpadGesture.fingerWord(fingerCount).capitalized + " fingers").tag(fingerCount)
-            }
-        }
-        .pickerStyle(.segmented)
-        .fixedSize()
-    }
-}
-
 private struct GestureRow: View {
     @ObservedObject var model: SettingsModel
     let gesture: TouchpadGesture
 
     private var isRecording: Bool { gesture.hasModifiers && model.isRecordingSwipeModifiers }
-    private var spokenDescription: String { gesture.spokenDescription(fingers: model.config.touchpadFingers) }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -116,7 +93,7 @@ private struct GestureRow: View {
             )
             .allowsHitTesting(gesture.hasModifiers)
             .disabled(model.isReadOnly)
-            .accessibilityLabel("\(spokenDescription): \(gesture.action.label)")
+            .accessibilityLabel("\(gesture.spokenDescription): \(gesture.action.label)")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -136,26 +113,12 @@ private struct RecordingHint: View {
 }
 
 private struct SpacesSwipeNote: View {
-    let fingerCount: Int
-
     private var advice: String {
-        fingerCount == 3 ? threeFingerAdvice : fourFingerAdvice
-    }
-
-    private var threeFingerAdvice: String {
         """
         macOS may also use three-finger swipes. To stop both from happening, \
         set “Swipe between spaces” (“Swipe between full-screen applications” on older versions), \
         “Mission Control” and “App Exposé” to four fingers or Off in System Settings > Trackpad > More Gestures. \
         Swipes are ignored while three-finger drag is on.
-        """
-    }
-
-    private var fourFingerAdvice: String {
-        """
-        Four-finger swipes only work when the macOS four-finger swipes are Off. \
-        In System Settings > Trackpad > More Gestures, set “Swipe between spaces” \
-        (“Swipe between full-screen applications” on older versions), “Mission Control” and “App Exposé” to Off.
         """
     }
 

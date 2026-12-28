@@ -46,7 +46,6 @@ extension Config {
         defaultedActions: Set<HotKeyAction> = [],
         centerWidth: Int = defaultCenterWidth,
         touchpadSwipes: Bool = defaultTouchpadSwipes,
-        touchpadFingers: Int = defaultTouchpadFingers,
         touchpadModifiers: Int = defaultTouchpadModifiers
     ) {
         self.modes = modes
@@ -54,7 +53,6 @@ extension Config {
         self.defaultedActions = defaultedActions
         self.centerWidth = centerWidth
         self.touchpadSwipes = touchpadSwipes
-        self.touchpadFingers = touchpadFingers
         self.touchpadModifiers = touchpadModifiers
     }
 
@@ -80,7 +78,6 @@ extension Config {
             defaultedActions: defaultedActions.subtracting([action]),
             centerWidth: centerWidth,
             touchpadSwipes: touchpadSwipes,
-            touchpadFingers: touchpadFingers,
             touchpadModifiers: touchpadModifiers
         )
     }
@@ -91,7 +88,6 @@ extension Config {
             bindings: Self.defaults.bindings,
             centerWidth: centerWidth,
             touchpadSwipes: touchpadSwipes,
-            touchpadFingers: touchpadFingers,
             touchpadModifiers: touchpadModifiers
         )
     }
@@ -103,7 +99,6 @@ extension Config {
             defaultedActions: defaultedActions,
             centerWidth: percent,
             touchpadSwipes: touchpadSwipes,
-            touchpadFingers: touchpadFingers,
             touchpadModifiers: touchpadModifiers
         )
     }
@@ -115,19 +110,6 @@ extension Config {
             defaultedActions: defaultedActions,
             centerWidth: centerWidth,
             touchpadSwipes: isOn,
-            touchpadFingers: touchpadFingers,
-            touchpadModifiers: touchpadModifiers
-        )
-    }
-
-    public func withTouchpadFingers(_ fingerCount: Int) -> Config {
-        Config(
-            modes: modes,
-            bindings: bindings,
-            defaultedActions: defaultedActions,
-            centerWidth: centerWidth,
-            touchpadSwipes: touchpadSwipes,
-            touchpadFingers: fingerCount,
             touchpadModifiers: touchpadModifiers
         )
     }
@@ -139,7 +121,6 @@ extension Config {
             defaultedActions: defaultedActions,
             centerWidth: centerWidth,
             touchpadSwipes: touchpadSwipes,
-            touchpadFingers: touchpadFingers,
             touchpadModifiers: modifiers
         )
     }
@@ -157,10 +138,9 @@ extension Config {
         let modesLine = "  \"modes\": [" + modes.percents.map(String.init).joined(separator: ", ") + "],"
         let centerWidthLine = "  \"centerWidth\": \(centerWidth),"
         let touchpadSwipesLine = "  \"touchpadSwipes\": \(touchpadSwipes),"
-        let touchpadFingersLine = "  \"touchpadFingers\": \(touchpadFingers),"
         let touchpadModifiersText = KeyCombo.canonicalText(forModifiers: touchpadModifiers)
         let touchpadModifiersLine = "  \"touchpadModifiers\": \(Self.jsonString(touchpadModifiersText)),"
-        let lines = ["{", modesLine, centerWidthLine, touchpadSwipesLine, touchpadFingersLine, touchpadModifiersLine, bindingsBlock(), "}", ""]
+        let lines = ["{", modesLine, centerWidthLine, touchpadSwipesLine, touchpadModifiersLine, bindingsBlock(), "}", ""]
         return Data(lines.joined(separator: "\n").utf8)
     }
 

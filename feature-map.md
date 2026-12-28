@@ -20,21 +20,23 @@
 - Horizontal actions slide the window back on screen when the app picks its own width (char-cell terminals, min widths); shift only, Extend Up/Down + Full Height untouched — #29 — `WindowAction.isHorizontal`, `WindowPlacement.slideInside` in `Sources/Syzr/FocusedWindow.swift`
 - Held move / grow / shrink / extend hotkeys repeat every `repeatInterval` seconds (UserDefaults, default 0.2, 0.05–2.0, step 0.05); other actions fire once per press — #27 — `Sources/Syzr/HotKeys.swift`, `Sources/SyzrCore/KeyRepeat.swift`
 - Focused window read/write via Accessibility — `Sources/Syzr/FocusedWindow.swift`
+- Apps with `AXEnhancedUserInterface` on (seen on Ghostty) animate and drop resizes; SYZR turns it off for the move, then back on — #40 — `FocusedWindow.withoutWindowAnimation`
 - Screen resolution + AX/AppKit coordinate flip — `Sources/SyzrCore/Displays.swift`
 
 ## Trackpad swipes — #32
-- Three- or four-finger swipe (`touchpadFingers`, #33) left / right → move left / right; up → fullscreen; down → center; left / right with exactly the Extend modifiers (default ⌃⌥⌘, recorded in the Touchpad bindings pane, #33) held → extend left / right; other modifiers do nothing — `Sources/SyzrCore/TouchpadGesture.swift`
-- Recognizer: one swipe per touch, fires at 10% of the width or 15% of the height, cancels on one finger more than the count — `Sources/SyzrCore/SwipeRecognizer.swift`
+- Three-finger swipe (four-finger support removed, #40) left / right → move left / right; up → fullscreen; down → center; left / right with exactly the Extend modifiers (default ⌃⌥⌘, recorded in the Touchpad bindings pane, #33) held → extend left / right; other modifiers do nothing — `Sources/SyzrCore/TouchpadGesture.swift`
+- Recognizer: one swipe per touch, fires at 10% of the width or 15% of the height, cancels on a fourth finger — `Sources/SyzrCore/SwipeRecognizer.swift`
 - Raw touches from the private MultitouchSupport framework, loaded at runtime; Magic Mouse excluded — `Sources/Syzr/MultitouchLibrary.swift`
 - Restarts after wake and trackpad connect/disconnect; stops listening when off — `Sources/Syzr/TrackpadSwipeMonitor.swift`
-- Runs the hotkey handlers, ignored while recording a shortcut or while macOS three-finger drag is on in three-finger mode — `Sources/Syzr/main.swift`
+- Runs the hotkey handlers, ignored while recording a shortcut or while macOS three-finger drag is on — `Sources/Syzr/main.swift`
 
 ## Config file — #3
 - `~/Library/Application Support/SYZR/config.json`, written with defaults on first launch — `Sources/Syzr/ConfigFile.swift`
 - Parse + validate modes and bindings — `Sources/SyzrCore/Config.swift`, `Sources/SyzrCore/KeyCombo.swift`
 - Fresh install: every default binding active on first launch, no Settings visit needed — #22 — `Sources/Syzr/ConfigFile.swift`, `Sources/SyzrCore/Config.swift`
 - `touchpadSwipes` (true/false, missing = true) turns trackpad swipes on or off — #32 — `Sources/SyzrCore/Config.swift`
-- `touchpadFingers` (3 or 4, missing = 3) and `touchpadModifiers` (e.g. `"ctrl+option+cmd"`, missing = ⌃⌥⌘, non-empty) — #33 — `Sources/SyzrCore/Config.swift`
+- `touchpadModifiers` (e.g. `"ctrl+option+cmd"`, missing = ⌃⌥⌘, non-empty) — #33 — `Sources/SyzrCore/Config.swift`
+- Retired `touchpadFingers` key: any saved value is ignored, dropped on the next save — #40 — `Config.retiredKeys` in `Sources/SyzrCore/Config.swift`
 - Extend modifiers recorded from `flagsChanged`: largest set held wins on release, Esc cancels, ⌫ resets — #33 — `Sources/Syzr/SettingsWindow.swift`, `Sources/Syzr/TouchpadPane.swift`
 - Duplicate combos: first in action order wins — `Sources/SyzrCore/Config.swift`
 - Missing action → its default combos, in memory only; `"action": []` = unbound; default clashing with an explicit binding dropped — #13 — `Config.parseBindings` in `Sources/SyzrCore/Config.swift`

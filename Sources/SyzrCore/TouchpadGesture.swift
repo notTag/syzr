@@ -24,10 +24,6 @@ public struct TouchpadGesture: Hashable, Sendable {
         return gestures.first { $0.direction == direction && $0.modifiers == modifiers }?.action
     }
 
-    public static func fingerWord(_ fingerCount: Int) -> String {
-        fingerCount == 4 ? "four" : "three"
-    }
-
     public var hasModifiers: Bool { modifiers != 0 }
 
     public var symbols: String {
@@ -36,8 +32,8 @@ public struct TouchpadGesture: Hashable, Sendable {
         return modifierSymbols.isEmpty ? swipe : "\(modifierSymbols) \(swipe)"
     }
 
-    public func spokenDescription(fingers fingerCount: Int) -> String {
-        let swipe = "Swipe \(direction.name) with \(Self.fingerWord(fingerCount)) fingers"
+    public var spokenDescription: String {
+        let swipe = "Swipe \(direction.name) with three fingers"
         let modifierNames = KeyCombo.spokenNames(forModifiers: modifiers)
         guard !modifierNames.isEmpty else { return swipe }
         return "\(swipe) while holding \(modifierNames.formatted(.list(type: .and).locale(Locale(identifier: "en_US"))))"

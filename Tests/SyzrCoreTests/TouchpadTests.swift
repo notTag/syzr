@@ -9,8 +9,8 @@ private func hand(_ count: Int = 3, x: Double = 0, y: Double = 0) -> [TouchingFi
     (0..<count).map { TouchingFinger(id: $0, x: 0.3 + 0.1 * Double($0) + x, y: 0.5 + y) }
 }
 
-private func swipes(_ frames: [[TouchingFinger]], fingerCount: Int = 3) -> [SwipeDirection] {
-    var recognizer = SwipeRecognizer(fingerCount: fingerCount)
+private func swipes(_ frames: [[TouchingFinger]]) -> [SwipeDirection] {
+    var recognizer = SwipeRecognizer()
     return frames.compactMap { recognizer.process($0) }
 }
 
@@ -110,8 +110,8 @@ private func swipes(_ frames: [[TouchingFinger]], fingerCount: Int = 3) -> [Swip
         #expect(TouchpadGesture.all(extendModifiers: hyper).map(\.symbols) == [
             "Swipe ←", "Swipe →", "Swipe ↑", "Swipe ↓", "⌃⌥⌘ Swipe ←", "⌃⌥⌘ Swipe →",
         ])
-        #expect(TouchpadGesture.all(extendModifiers: hyper)[0].spokenDescription(fingers: 3) == "Swipe left with three fingers")
-        #expect(TouchpadGesture.all(extendModifiers: hyper)[5].spokenDescription(fingers: 3) == "Swipe right with three fingers while holding Control, Option, and Command")
+        #expect(TouchpadGesture.all(extendModifiers: hyper)[0].spokenDescription == "Swipe left with three fingers")
+        #expect(TouchpadGesture.all(extendModifiers: hyper)[5].spokenDescription == "Swipe right with three fingers while holding Control, Option, and Command")
     }
 }
 
@@ -150,28 +150,6 @@ private func swipes(_ frames: [[TouchingFinger]], fingerCount: Int = 3) -> [Swip
     }
 }
 
-@Suite struct FourFingerSwipes {
-    @Test func fourFingersFireEveryDirection() {
-        #expect(swipes([hand(4), hand(4, x: -0.12)], fingerCount: 4) == [.left])
-        #expect(swipes([hand(4), hand(4, x: 0.12)], fingerCount: 4) == [.right])
-        #expect(swipes([hand(4), hand(4, y: 0.16)], fingerCount: 4) == [.up])
-        #expect(swipes([hand(4), hand(4, y: -0.16)], fingerCount: 4) == [.down])
-    }
-
-    @Test func threeFingersDoNothing() {
-        #expect(swipes([hand(3), hand(3, x: 0.2)], fingerCount: 4).isEmpty)
-    }
-
-    @Test func fifthFingerCancelsUntilLift() {
-        #expect(swipes([hand(4), hand(5), hand(4), hand(4, x: 0.2)], fingerCount: 4).isEmpty)
-        #expect(swipes([hand(4), hand(5), [], hand(4), hand(4, x: 0.2)], fingerCount: 4) == [.right])
-    }
-
-    @Test func defaultIsThree() {
-        #expect(SwipeRecognizer().fingerCount == 3)
-    }
-}
-
 @Suite struct CustomExtendModifiers {
     private let controlShift = controlKey | shiftKey
 
@@ -182,36 +160,28 @@ private func swipes(_ frames: [[TouchingFinger]], fingerCount: Int = 3) -> [Swip
         #expect(TouchpadGesture.action(for: .left, modifiers: 0, extendModifiers: controlShift) == .moveLeft)
     }
 
-    @Test func textNamesTheConfiguredModifiersAndFingerCount() {
+    @Test func textNamesTheConfiguredModifiers() {
         let gestures = TouchpadGesture.all(extendModifiers: controlShift)
         #expect(gestures[4].symbols == "⌃⇧ Swipe ←")
-        #expect(gestures[0].spokenDescription(fingers: 4) == "Swipe left with four fingers")
-        #expect(gestures[4].spokenDescription(fingers: 4) == "Swipe left with four fingers while holding Control and Shift")
+        #expect(gestures[0].spokenDescription == "Swipe left with three fingers")
+        #expect(gestures[4].spokenDescription == "Swipe left with three fingers while holding Control and Shift")
     }
 }
 
-@Suite struct TouchpadFingersAndModifiersConfig {
+@Suite struct TouchpadModifiersConfig {
     private func parse(_ json: String) -> Result<Config, ConfigError> {
         Config.parse(Data(json.utf8))
     }
 
-    @Test func missingKeysUseDefaults() throws {
+    @Test func missingKeyUsesTheDefault() throws {
         let config = try parse("{}").get()
-        #expect(config.touchpadFingers == 3)
         #expect(config.touchpadModifiers == hyper)
-        #expect(Config.defaults.touchpadFingers == 3)
         #expect(Config.defaults.touchpadModifiers == hyper)
     }
 
     @Test func validValuesParse() throws {
-        #expect(try parse(#"{"touchpadFingers": 4}"#).get().touchpadFingers == 4)
         #expect(try parse(#"{"touchpadModifiers": "alt+CTRL"}"#).get().touchpadModifiers == controlKey | optionKey)
         #expect(try parse(#"{"touchpadModifiers": "ctrl+alt+cmd"}"#).get().touchpadModifiers == hyper)
-    }
-
-    @Test(arguments: ["5", "2", #""3""#, "3.5", "true", "null"])
-    func invalidFingersAreRejected(raw: String) {
-        #expect(parse(#"{"touchpadFingers": \#(raw)}"#) == .failure(ConfigError("touchpadFingers: must be 3 or 4")))
     }
 
     @Test(arguments: [
@@ -224,23 +194,33 @@ private func swipes(_ frames: [[TouchingFinger]], fingerCount: Int = 3) -> [Swip
         #expect(parse(#"{"touchpadModifiers": \#(raw)}"#) == .failure(ConfigError("touchpadModifiers: \(message)")))
     }
 
-    @Test func roundTripKeepsBothValues() throws {
-        let edited = Config.defaults.withTouchpadFingers(4).withTouchpadModifiers(controlKey | shiftKey)
+    @Test func roundTripKeepsTheValue() throws {
+        let edited = Config.defaults.withTouchpadModifiers(controlKey | shiftKey)
         let text = String(decoding: edited.serialized(), as: UTF8.self)
-        #expect(text.contains(#""touchpadFingers": 4,"#))
         #expect(text.contains(#""touchpadModifiers": "ctrl+shift","#))
         #expect(try Config.parse(edited.serialized()).get() == edited)
     }
 
-    @Test func everyEditKeepsBothValues() {
-        let edited = Config.defaults.withTouchpadFingers(4).withTouchpadModifiers(cmdKey)
+    @Test func everyEditKeepsTheValue() {
+        let edited = Config.defaults.withTouchpadModifiers(cmdKey)
         for config in [edited.resettingBindings(), edited.withCenterWidth(70), edited.withTouchpadSwipes(false), edited.replacingCombos([], for: .grow)] {
-            #expect(config.touchpadFingers == 4)
             #expect(config.touchpadModifiers == cmdKey)
         }
     }
 
     @Test func defaultsSerializeUnchanged() throws {
         #expect(try Config.parse(Config.defaults.serialized()).get() == .defaults)
+    }
+}
+
+@Suite struct RetiredFingerCountConfig {
+    @Test(arguments: ["3", "4"])
+    func savedFingerCountIsIgnoredAndDroppedOnSave(savedFingerCount: String) throws {
+        let savedConfig = Data(#"{"touchpadFingers": \#(savedFingerCount), "touchpadModifiers": "shift"}"#.utf8)
+        let config = try Config.parse(savedConfig).get()
+        let resavedText = String(decoding: config.serialized(), as: UTF8.self)
+        #expect(config.touchpadSwipes)
+        #expect(config.touchpadModifiers == shiftKey)
+        #expect(!resavedText.contains("touchpadFingers"))
     }
 }

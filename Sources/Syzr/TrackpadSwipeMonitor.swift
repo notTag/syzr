@@ -27,15 +27,6 @@ final class TrackpadSwipeMonitor {
         }
     }
 
-    var fingerCount = Config.defaultTouchpadFingers {
-        didSet {
-            guard fingerCount != oldValue else { return }
-            for trackpad in recognizers.keys {
-                recognizers[trackpad] = SwipeRecognizer(fingerCount: fingerCount)
-            }
-        }
-    }
-
     var isAvailable: Bool { library != nil }
 
     private let library = MultitouchLibrary()
@@ -67,7 +58,7 @@ final class TrackpadSwipeMonitor {
                 log.error("Could not start a trackpad")
                 continue
             }
-            recognizers[trackpad] = SwipeRecognizer(fingerCount: fingerCount)
+            recognizers[trackpad] = SwipeRecognizer()
         }
         log.info("Listening to \(self.recognizers.count) trackpad(s)")
     }
